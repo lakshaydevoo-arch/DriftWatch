@@ -100,3 +100,5 @@ first release.
   data, stored in the profile) and degradation flags in `/v1/performance`:
   each metric is compared with the baseline and flagged when worse by more
   than `degradation_tolerance` (default 5% relative).
+- `backend`: each labels upload stores and returns the degradation result
+  (Flyway V7), and references show their `performanceBaseline`.

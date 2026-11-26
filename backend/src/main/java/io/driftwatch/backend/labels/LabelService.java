@@ -24,9 +24,10 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Uploads ground-truth labels for a monitoring run and records how well they join.
  *
- * <p>The engine also computes performance metrics on the joined rows; they are stored with the join
- * report. An optional {@code PerformanceConfig} (e.g. {@code positive_label}) is passed to the
- * engine unchanged; the configuration it applied is stored too.
+ * <p>The engine also computes performance metrics on the joined rows and compares them with the
+ * reference's performance baseline (degradation); both are stored with the join report. An optional
+ * {@code PerformanceConfig} (e.g. {@code positive_label}) is passed to the engine unchanged; the
+ * configuration it applied is stored too.
  *
  * <p>Same shape as reference registration: store the file with no transaction open, have the engine
  * join it (synchronously: a labels file is small and the join is fast), then insert the dataset and
@@ -96,6 +97,7 @@ public class LabelService {
     String report = json.writeValueAsString(result.join());
     String appliedConfig = json.writeValueAsString(result.config());
     String metrics = json.writeValueAsString(result.metrics());
+    String degradation = json.writeValueAsString(result.degradation());
     return transactions.execute(status -> {
       Dataset dataset = datasets.record(upload, DatasetRole.LABELS);
       RunLabels saved =
@@ -107,7 +109,8 @@ public class LabelService {
                   engineVersion,
                   report,
                   appliedConfig,
-                  metrics));
+                  metrics,
+                  degradation));
       return new Uploaded(saved, dataset);
     });
   }
@@ -150,6 +153,11 @@ public class LabelService {
     JsonNode status = metrics.get("status");
     if (!metrics.isObject() || status == null || !status.isString() || !metrics.has("metrics")) {
       throw new AnalyticsProtocolException("performance response has no valid 'metrics'");
+    }
+    JsonNode degradation = result.degradation();
+    JsonNode degradationStatus = degradation.get("status");
+    if (!degradation.isObject() || degradationStatus == null || !degradationStatus.isString()) {
+      throw new AnalyticsProtocolException("performance response has no valid 'degradation'");
     }
     if (!result.config().isObject()) {
       throw new AnalyticsProtocolException("performance response 'config' is not an object");

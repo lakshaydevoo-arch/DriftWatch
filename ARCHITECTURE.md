@@ -136,7 +136,7 @@ monitoring_run(id, model_id FK, reference_profile_id FK, current_dataset_id FK
                -- V4; check constraints tie each status to its fields
 run_labels(id, run_id FK, model_id, dataset_id FK UNIQUE, engine_version,
            join_report JSONB, config JSONB, metrics JSONB, created_at)
-           -- config and metrics: V6
+           -- config and metrics: V6; degradation JSONB: V7
            -- V5; also adds monitored_model.record_id_column and the LABELS role
 ```
 

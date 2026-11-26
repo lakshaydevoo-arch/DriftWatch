@@ -143,6 +143,13 @@ class LabelsEngineContractTest {
     }
     assertThat(json.readTree(uploaded.labels().getConfig()).get("min_evaluated").asInt())
         .isEqualTo(30);
+
+    // The reference had predictions and labels, so the engine compared with its baseline.
+    JsonNode degradation = json.readTree(uploaded.labels().getDegradation());
+    assertThat(degradation.get("status").asString()).isEqualTo("compared");
+    assertThat(degradation.get("tolerance").asDouble()).isEqualTo(0.05);
+    assertThat(degradation.get("metrics").size()).isEqualTo(5);
+    assertThat(degradation.get("degraded").isBoolean()).isTrue();
   }
 
   @Test

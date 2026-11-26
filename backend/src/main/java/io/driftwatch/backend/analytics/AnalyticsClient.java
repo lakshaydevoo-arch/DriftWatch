@@ -145,6 +145,7 @@ public class AnalyticsClient {
     return new PerformanceResult(
         require(body, "join"),
         require(body, "metrics"),
+        require(body, "degradation"),
         require(body, "config"),
         text(body, "engine_version"));
   }

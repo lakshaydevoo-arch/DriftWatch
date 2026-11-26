@@ -60,7 +60,8 @@ class DatabaseSchemaTest {
             tuple("3", "create reference profile", true),
             tuple("4", "create monitoring run", true),
             tuple("5", "add labels", true),
-            tuple("6", "add label metrics", true));
+            tuple("6", "add label metrics", true),
+            tuple("7", "add label degradation", true));
   }
 
   @Test

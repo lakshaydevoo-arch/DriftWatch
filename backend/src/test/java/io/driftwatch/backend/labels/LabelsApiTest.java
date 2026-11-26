@@ -72,6 +72,12 @@ class LabelsApiTest {
        "n_evaluated": 2, "n_missing_predictions": 0, "n_invalid_predictions": 0,
        "positive_label": "true", "metrics": {"accuracy": 1.0}, "notes": []}
       """;
+  private static final String DEGRADATION =
+      """
+      {"status": "compared", "reason": null, "tolerance": 0.05, "degraded": true,
+       "metrics": [{"metric": "accuracy", "baseline": 0.9, "current": 0.7,
+                    "relative_change": 0.2222, "degraded": true, "note": null}]}
+      """;
   private static final String CONFIG =
       """
       {"min_evaluated": 30, "probability_threshold": 0.5, "positive_label": null}
@@ -128,10 +134,14 @@ class LabelsApiTest {
   }
 
   private void engineJoins(String join) {
-    engineReturns(join, METRICS);
+    engineReturns(join, METRICS, DEGRADATION);
   }
 
   private void engineReturns(String join, String metrics) {
+    engineReturns(join, metrics, DEGRADATION);
+  }
+
+  private void engineReturns(String join, String metrics, String degradation) {
     doAnswer(
             inv -> {
               profileSent.set(inv.getArgument(0));
@@ -139,7 +149,11 @@ class LabelsApiTest {
               labelsSent.set(read(inv.getArgument(3)));
               configSent.set(inv.getArgument(5));
               return new PerformanceResult(
-                  json.readTree(join), json.readTree(metrics), json.readTree(CONFIG), "0.1.0.dev0");
+                  json.readTree(join),
+                  json.readTree(metrics),
+                  json.readTree(degradation),
+                  json.readTree(CONFIG),
+                  "0.1.0.dev0");
             })
         .when(analytics)
         .performance(any(), any(), anyString(), any(), anyString(), any());
@@ -191,6 +205,7 @@ class LabelsApiTest {
     assertThat(body.get("engineVersion").asString()).isEqualTo("0.1.0.dev0");
     assertThat(body.get("join")).isEqualTo(json.readTree(JOIN));
     assertThat(body.get("metrics")).isEqualTo(json.readTree(METRICS));
+    assertThat(body.get("degradation")).isEqualTo(json.readTree(DEGRADATION));
     assertThat(body.get("config")).isEqualTo(json.readTree(CONFIG));
     assertThat(body.get("dataset").get("byteSize").asLong()).isEqualTo(LABELS.length);
     assertThat(body.get("dataset").get("originalFilename").asString()).isEqualTo("labels.csv");
@@ -285,6 +300,14 @@ class LabelsApiTest {
   @Test
   void aResponseWithoutMetricsIsAContractViolation() throws Exception {
     engineReturns(JOIN, "{\"metrics\": {}}");
+
+    problem(upload(LABELS), 502, "analytics-protocol-error");
+    assertThat(count("run_labels")).isZero();
+  }
+
+  @Test
+  void aResponseWithoutDegradationIsAContractViolation() throws Exception {
+    engineReturns(JOIN, METRICS, "{\"tolerance\": 0.05}");
 
     problem(upload(LABELS), 502, "analytics-protocol-error");
     assertThat(count("run_labels")).isZero();

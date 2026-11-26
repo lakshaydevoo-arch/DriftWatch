@@ -53,6 +53,11 @@ public class RunLabels {
   @Column(updatable = false)
   private String metrics;
 
+  /** The metrics compared with the reference's baseline ({@code null} before V7). */
+  @JdbcTypeCode(SqlTypes.JSON)
+  @Column(updatable = false)
+  private String degradation;
+
   @Column(name = "created_at", nullable = false, updatable = false)
   private Instant createdAt;
 
@@ -67,7 +72,8 @@ public class RunLabels {
       String engineVersion,
       String joinReport,
       String config,
-      String metrics) {
+      String metrics,
+      String degradation) {
     this.runId = runId;
     this.modelId = modelId;
     this.datasetId = datasetId;
@@ -75,6 +81,7 @@ public class RunLabels {
     this.joinReport = joinReport;
     this.config = config;
     this.metrics = metrics;
+    this.degradation = degradation;
     this.createdAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
   }
 
@@ -108,6 +115,10 @@ public class RunLabels {
 
   public String getMetrics() {
     return metrics;
+  }
+
+  public String getDegradation() {
+    return degradation;
   }
 
   public Instant getCreatedAt() {

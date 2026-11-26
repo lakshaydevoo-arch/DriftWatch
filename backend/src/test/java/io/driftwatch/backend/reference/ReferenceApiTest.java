@@ -451,4 +451,26 @@ class ReferenceApiTest {
   void currentReferenceOfUnknownModelIs404ModelNotFound() throws Exception {
     assertProblem(getCurrent(UUID.randomUUID()), 404, "model-not-found");
   }
+
+  @Test
+  void theBaselineIsNullWithoutOne() throws Exception {
+    JsonNode reference = json.readTree(upload(modelId, CSV).body());
+
+    assertThat(reference.get("performanceBaseline").isNull()).isTrue();
+  }
+
+  @Test
+  void theEnginesPerformanceBaselineIsShown() throws Exception {
+    String baseline =
+        "{\"config\": {\"min_evaluated\": 30}, \"metrics\": {\"status\": \"evaluated\"}}";
+    engineReturns(
+        PROFILE.replace(
+            "\"issues\": []}", "\"issues\": [], \"performance_baseline\": " + baseline + "}"),
+        "[]");
+    assertThat(PROFILE).contains("\"issues\": []}");
+
+    JsonNode reference = json.readTree(upload(modelId, CSV).body());
+
+    assertThat(reference.get("performanceBaseline")).isEqualTo(json.readTree(baseline));
+  }
 }

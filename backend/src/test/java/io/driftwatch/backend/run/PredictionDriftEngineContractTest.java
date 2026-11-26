@@ -101,6 +101,11 @@ class PredictionDriftEngineContractTest {
     assertThat(columns.get("score").monitored()).isTrue();
     assertThat(columns.get("defaulted").role()).isEqualTo("target");
     assertThat(columns.get("defaulted").excludedReason()).isEqualTo("target_column");
+    JsonNode baseline =
+        ReferenceResponse.of(registered.reference(), registered.dataset(), json)
+            .performanceBaseline();
+    assertThat(baseline.get("metrics").get("status").asString()).isEqualTo("evaluated");
+    assertThat(baseline.get("metrics").get("metrics").get("roc_auc").asDouble()).isGreaterThan(0.5);
 
     // Same inputs, predictions shifted upwards, no label column (it arrives later).
     MonitoringRun run = run(csv(2, 1000, 0.5, false));

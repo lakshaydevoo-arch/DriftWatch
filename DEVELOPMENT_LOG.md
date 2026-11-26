@@ -7,6 +7,60 @@ following session's commit (or read with `git log`).
 
 ---
 
+## 2026-11-27 — Milestone 3.4b: baseline and degradation in the API — closes #3
+
+Milestone 3 is complete with this entry.
+
+**Feature implemented**
+
+- `run_labels.degradation` (Flyway V7, `null` for older uploads): the
+  engine's comparison with the baseline, stored and returned by the labels
+  API. A response without a valid `degradation` (`status`) is `502`.
+- `ReferenceResponse.performanceBaseline`: the model's metrics on its
+  reference data and the rules used, straight from the stored profile
+  (`null` when the reference has no prediction and target).
+- README status updated: Milestones 1–3 complete.
+
+**Why this design**
+
+- Same as metrics (D7): engine payloads stored as returned, per upload, so a
+  later dashboard can show exactly what was flagged and why.
+
+**Trade-offs and failure cases**
+
+- Existing references registered before 3.4a have no baseline; re-register
+  them (with validation data) to get degradation flags.
+
+**Files changed**
+
+- `backend/src/main/resources/db/migration/V7__add_label_degradation.sql`
+- `labels/`: `RunLabels`, `LabelService`, `LabelsResponse`;
+  `analytics/AnalyticsClient`, `PerformanceResult`;
+  `reference/ReferenceResponse`
+- Tests: `labels/LabelsApiTest` (+1 and degradation returned),
+  `labels/LabelsEngineContractTest` (real degradation),
+  `reference/ReferenceApiTest` (+2), `run/PredictionDriftEngineContractTest`
+  (real baseline), `DatabaseSchemaTest`
+- Docs: `backend/README.md`, `README.md`, `ARCHITECTURE.md`,
+  `DEVELOPMENT_ROADMAP.md`, `CHANGELOG.md`, this log
+
+**Tests executed**
+
+- `./mvnw verify`: 209 passed, 21 skipped (engine-contract, gated), Spotless
+  clean.
+- With a locally started real engine, full suite in reverse order: 230
+  passed, 0 skipped.
+
+**Commit hash**
+
+- To be recorded in the next entry (see `git log`).
+
+**Remaining work**
+
+- Milestone 4 (dashboard): #4–#9. Not started; waiting for the maintainer.
+
+---
+
 ## 2026-11-27 — Milestone 3.4a: baseline and degradation (engine) — #3
 
 **Feature implemented**
@@ -60,7 +114,7 @@ following session's commit (or read with `git log`).
 
 **Commit hash**
 
-- To be recorded in the next entry (see `git log`).
+- `287e3a1`
 
 **Remaining work**
 

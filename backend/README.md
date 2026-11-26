@@ -189,8 +189,19 @@ prediction's type is chosen.
     "excludedReason": null},
    {"name": "defaulted", "logicalType": "boolean", "role": "target", "monitored": false,
     "excludedReason": "target_column"}],
- "issues": [], "createdAt": "2026-11-21T17:02:11.123456Z"}
+ "issues": [],
+ "performanceBaseline": {"config": {"min_evaluated": 30, "probability_threshold": 0.5,
+                                    "positive_label": null, "degradation_tolerance": 0.05},
+                         "metrics": {"status": "evaluated", "n_evaluated": 500,
+                                     "metrics": {"accuracy": 0.93, "...": "..."}, "...": "..."}},
+ "createdAt": "2026-11-21T17:02:11.123456Z"}
 ```
+
+`performanceBaseline` is the model's performance on the reference itself,
+computed when the reference contains both the prediction and the target
+(`null` otherwise); later label uploads are compared with it. Register
+held-out validation data, not training data, or the baseline is optimistic.
+Its rules can be set with `options.performance`.
 
 `columns` shows how the engine understood each column, so a wrong inference
 (e.g. a numeric id) is visible immediately and can be fixed with
@@ -415,7 +426,12 @@ engine unchanged.
              "metrics": {"accuracy": 0.71, "precision": 0.68, "recall": 0.74,
                          "f1": 0.71, "roc_auc": 0.78},
              "notes": [], "reason": null},
- "config": {"min_evaluated": 30, "probability_threshold": 0.5, "positive_label": null},
+ "degradation": {"status": "compared", "reason": null, "tolerance": 0.05, "degraded": true,
+                 "metrics": [{"metric": "accuracy", "baseline": 0.93, "current": 0.71,
+                              "relative_change": 0.237, "degraded": true, "note": null},
+                             "..."]},
+ "config": {"min_evaluated": 30, "probability_threshold": 0.5, "positive_label": null,
+            "degradation_tolerance": 0.05},
  "createdAt": "..."}
 ```
 
@@ -424,8 +440,13 @@ returned (join rules:
 [analytics/README.md](../analytics/README.md#joinreport-v1performance);
 metrics, statuses and the positive-class rule:
 [analytics/README.md](../analytics/README.md#performancemetrics-v1performance)).
-`config` is the configuration the engine applied. Uploads made before metrics
-existed (Flyway V6) have `metrics` and `config` set to `null`.
+`degradation` compares the metrics with the model's performance on its
+reference data (the reference's `performanceBaseline`) and flags each metric
+that is worse by more than `degradation_tolerance` (default 5% relative;
+rules: [analytics/README.md](../analytics/README.md#performance-baseline-and-degradation-v1performance)).
+Without a `config`, the baseline's rules are applied. `config` is the
+configuration the engine applied. Uploads made before metrics (Flyway V6) or
+degradation (V7) existed have those fields set to `null`.
 
 **How it works.** Like reference registration: store the file (no
 transaction), have the engine join it with the run's batch and the reference

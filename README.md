@@ -11,9 +11,9 @@ production data against a model's reference data to detect **data drift**,
 reproducible statistical methods.
 
 > **Project status: early development (v0.1 not released yet).** The
-> statistical engine (Milestone 1) and the backend API (Milestone 2) are
-> complete; Milestone 3 (prediction drift and performance) is in progress and
-> the dashboard comes next. Progress: [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md)
+> statistical engine (Milestone 1), the backend API (Milestone 2) and
+> prediction drift and performance monitoring (Milestone 3) are complete; the
+> dashboard (Milestone 4) comes next. Progress: [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md)
 > and the [issues](https://github.com/lakshaydevoo-arch/DriftWatch/issues).
 
 ## What it does today
@@ -31,11 +31,12 @@ reproducible statistical methods.
 - Flag data-quality problems: schema violations, missing-value changes,
   unseen categories, constant features.
 - Upload ground-truth labels later and join them to a run by record id, with
-  the join rate reported.
+  the join rate reported; compute accuracy, precision, recall, F1, ROC AUC,
+  MAE, RMSE or R² on the joined rows and flag **performance degradation**
+  against the model's baseline on its reference data.
 - Keep every run with its configuration, engine version and dataset hashes.
 
-Coming next: performance metrics with degradation rules, a web dashboard and
-a Docker Compose setup ([roadmap](DEVELOPMENT_ROADMAP.md)).
+Coming next: a web dashboard and a Docker Compose setup ([roadmap](DEVELOPMENT_ROADMAP.md)).
 
 ## Architecture at a glance
 

@@ -10,8 +10,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * A registered reference as returned by the API: the dataset, what the engine inferred about each
- * column, and any validation issues. The full engine profile is not returned (it can be several
- * MB); it is kept for drift runs.
+ * column, any validation issues and the model's performance baseline on it. The full engine profile
+ * is not returned (it can be several MB); it is kept for drift runs.
  */
 public record ReferenceResponse(
     UUID id,
@@ -21,6 +21,7 @@ public record ReferenceResponse(
     String engineVersion,
     List<ColumnView> columns,
     JsonNode issues,
+    JsonNode performanceBaseline,
     Instant createdAt) {
 
   /** The uploaded file behind the reference. */
@@ -58,6 +59,16 @@ public record ReferenceResponse(
         reference.getEngineVersion(),
         List.copyOf(columns),
         json.readTree(reference.getIssues()),
+        baseline(profile),
         reference.getCreatedAt());
+  }
+
+  /**
+   * The model's performance on the reference itself ({@code config} and {@code metrics}, as the
+   * engine computed them), or {@code null} when the reference has no prediction and target.
+   */
+  private static JsonNode baseline(JsonNode profile) {
+    JsonNode baseline = profile.get("performance_baseline");
+    return baseline == null || baseline.isNull() ? null : baseline;
   }
 }

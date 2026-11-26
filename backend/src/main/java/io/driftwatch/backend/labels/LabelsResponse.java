@@ -13,6 +13,8 @@ import tools.jackson.databind.json.JsonMapper;
  *     payloads): {@code join_rate}, {@code n_joined} and counts of every kind of gap
  * @param metrics the engine's performance metrics on the joined rows, as returned ({@code null} for
  *     uploads made before metrics existed)
+ * @param degradation the metrics compared with the reference's performance baseline, as returned by
+ *     the engine ({@code null} for uploads made before degradation existed)
  * @param config the {@code PerformanceConfig} the engine applied ({@code null} likewise)
  */
 public record LabelsResponse(
@@ -22,6 +24,7 @@ public record LabelsResponse(
     String engineVersion,
     JsonNode join,
     JsonNode metrics,
+    JsonNode degradation,
     JsonNode config,
     Instant createdAt) {
 
@@ -40,6 +43,7 @@ public record LabelsResponse(
         labels.getEngineVersion(),
         json.readTree(labels.getJoinReport()),
         labels.getMetrics() == null ? null : json.readTree(labels.getMetrics()),
+        labels.getDegradation() == null ? null : json.readTree(labels.getDegradation()),
         labels.getConfig() == null ? null : json.readTree(labels.getConfig()),
         labels.getCreatedAt());
   }
