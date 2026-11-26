@@ -7,6 +7,68 @@ following session's commit (or read with `git log`).
 
 ---
 
+## 2026-11-27 — Milestone 3.4a: baseline and degradation (engine) — #3
+
+**Feature implemented**
+
+- `performance.reference_baseline`: when the reference has a task type,
+  prediction and target, profiling scores the model on the reference and
+  stores `performance_baseline` (config + metrics) in the profile. Optional
+  in the model, so older profiles still load.
+- `ProfileOptions.performance` (a `PerformanceConfig`) sets the baseline's
+  rules; `PerformanceConfig.degradation_tolerance` (default 0.05) added.
+- `performance.compare_to_baseline`, returned as `degradation` by
+  `/v1/performance`: per-metric baseline, current, relative change (positive
+  = worse; lower-is-better for MAE/RMSE), degraded flag, and an overall flag.
+  Statuses `compared`, `no_baseline`, `not_comparable` (with reason).
+- Without a `config`, `/v1/performance` now uses the baseline's config so
+  both sides follow the same rules.
+
+**Why this design**
+
+- *Relative tolerance* is the rule already written in design §6; the sign
+  convention makes "positive = worse" hold for every metric.
+- *Not comparable rather than wrong:* a different threshold or positive class
+  changes what a metric measures, so the comparison is refused with a reason
+  instead of producing a flag.
+- *Baseline of 0 / undefined:* a relative change is undefined; reported, not
+  guessed. (Agreed with the maintainer's "do everything until step 4"
+  instruction; the tolerance default came from the design.)
+
+**Trade-offs and failure cases**
+
+- No confidence intervals (#19): on small joined subsets a 5% change can be
+  sampling noise.
+- A training-data reference gives an optimistic baseline; documented.
+- Strict `>`: exactly the tolerance is not degraded (tested with values that
+  are exact in binary floating point).
+
+**Files changed**
+
+- `analytics/src/driftwatch_analytics/performance/baseline.py`,
+  `degradation.py` (new); `metrics.py`, `__init__.py`;
+  `profiling/models.py`; `api/profile.py`, `api/performance.py`
+- Tests: `tests/performance/test_degradation.py` (13),
+  `tests/test_performance_api.py` (+6), `tests/test_real_data_performance.py`
+  (+1: breast cancer with 30% flipped labels is flagged)
+- Docs: `analytics/README.md`, `ML_MONITORING_DESIGN.md` §6,
+  `DEVELOPMENT_ROADMAP.md`, `CHANGELOG.md`, this log
+
+**Tests executed**
+
+- `pytest`: 427 passed; ruff and strict mypy clean.
+
+**Commit hash**
+
+- To be recorded in the next entry (see `git log`).
+
+**Remaining work**
+
+- 3.4b: backend stores the degradation with each labels upload and shows the
+  baseline with the reference (closes #3).
+
+---
+
 ## 2026-11-27 — Milestone 3.3b: metrics stored with labels (backend) — closes #2
 
 **Feature implemented**
@@ -53,7 +115,7 @@ following session's commit (or read with `git log`).
 
 **Commit hash**
 
-- To be recorded in the next entry (see `git log`).
+- `71c004c`
 
 **Remaining work**
 

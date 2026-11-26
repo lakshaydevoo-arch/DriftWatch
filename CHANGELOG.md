@@ -96,3 +96,7 @@ first release.
 - `backend`: each labels upload stores and returns the engine's performance
   metrics and the configuration it applied (Flyway V6); optional `config`
   (`positive_label`, `probability_threshold`, `min_evaluated`).
+- `analytics`: performance baseline (the model's metrics on its reference
+  data, stored in the profile) and degradation flags in `/v1/performance`:
+  each metric is compared with the baseline and flagged when worse by more
+  than `degradation_tolerance` (default 5% relative).

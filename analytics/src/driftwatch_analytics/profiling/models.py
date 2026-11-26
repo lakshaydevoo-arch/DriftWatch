@@ -10,6 +10,7 @@ from typing import Annotated, Final, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from driftwatch_analytics.performance.baseline import PerformanceBaseline
 from driftwatch_analytics.schema.types import DatasetSchema
 from driftwatch_analytics.schema.validation import ValidationIssue
 
@@ -94,6 +95,9 @@ class ReferenceProfile(_Frozen):
     n_rows: int = Field(ge=1)
     features: dict[str, FeatureProfile]
     issues: tuple[ValidationIssue, ...] = ()
+    # The model's performance on the reference itself, when it has both a
+    # prediction and a target (design §6). Absent in older profiles.
+    performance_baseline: PerformanceBaseline | None = None
 
     @model_validator(mode="after")
     def _check_features_match_schema(self) -> Self:

@@ -306,6 +306,16 @@ reference baseline by more than a configurable tolerance (default 5%
 relative). The baseline is computed on the reference dataset if it contains
 both target and prediction columns.
 
+Implemented in 3.4a: the relative change is `(baseline − current)/|baseline|`
+for higher-is-better metrics and `(current − baseline)/|baseline|` for MAE and
+RMSE, so it is positive when worse; a metric is degraded when the change is
+strictly greater than the tolerance, and the batch when any metric is. A
+baseline of 0 or an undefined value on either side is not judged. Batches are
+only compared under the baseline's rules (same task, probability threshold
+and positive class); otherwise the result is `not_comparable` rather than a
+misleading flag. The reference should be held-out validation data: on
+training data the baseline is optimistic.
+
 **Limitation:** no confidence intervals in v1, so small batches can trigger
 false alarms. Bootstrap confidence intervals are on the roadmap.
 

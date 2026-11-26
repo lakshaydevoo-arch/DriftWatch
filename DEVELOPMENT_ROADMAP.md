@@ -76,7 +76,9 @@ Depends on: Milestone 1 API contracts (1.8).
   - ✅ 3.3a Engine: metrics per task in `/v1/performance` (positive-class
     policy approved by maintainer)
   - ✅ 3.3b Backend: store and return metrics with each labels upload
-- ⏳ 3.4 Reference performance baseline and degradation rules ([#3](https://github.com/lakshaydevoo-arch/DriftWatch/issues/3))
+- 🔄 3.4 Reference performance baseline and degradation rules ([#3](https://github.com/lakshaydevoo-arch/DriftWatch/issues/3))
+  - ✅ 3.4a Engine: baseline in the profile, degradation in `/v1/performance`
+  - ⏳ 3.4b Backend: store and show baseline and degradation
 
 ## Milestone 4 — Dashboard (React + TypeScript) ⏳
 

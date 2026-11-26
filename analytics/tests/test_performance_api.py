@@ -171,6 +171,7 @@ def test_metrics_are_computed_on_the_joined_rows(client: TestClient, profile: by
         "min_evaluated": 30,
         "probability_threshold": 0.5,
         "positive_label": None,
+        "degradation_tolerance": 0.05,
     }
 
 
@@ -210,3 +211,116 @@ def test_an_invalid_config_is_rejected(client: TestClient, profile: bytes) -> No
     )
 
     _problem(response, "invalid-config")
+
+
+# --- baseline and degradation (3.4)
+
+
+def _batch_like_reference(n: int, flip_labels: bool = False) -> tuple[str, str]:
+    """Rows built exactly like REFERENCE (same scores and labels), optionally with every
+    label flipped, which makes the model look much worse."""
+    current = "id,x,score\n" + "".join(
+        f"c{i},{i * 1.5},{(i % 10) / 10 + 0.05:.2f}\n" for i in range(n)
+    )
+    labels = "id,label\n" + "".join(
+        f"c{i},{(1 - i % 2) if flip_labels else i % 2}\n" for i in range(n)
+    )
+    return current, labels
+
+
+def test_the_profile_carries_the_reference_baseline(profile: bytes) -> None:
+    baseline = json.loads(profile)["performance_baseline"]
+
+    assert baseline["config"]["degradation_tolerance"] == 0.05
+    assert baseline["metrics"]["status"] == "evaluated"
+    assert baseline["metrics"]["n_evaluated"] == 200
+    assert set(baseline["metrics"]["metrics"]) == {
+        "accuracy",
+        "precision",
+        "recall",
+        "f1",
+        "roc_auc",
+    }
+
+
+def test_a_batch_as_good_as_the_reference_is_not_degraded(
+    client: TestClient, profile: bytes
+) -> None:
+    current, labels = _batch_like_reference(200)
+
+    degradation = _post(client, profile, current, labels).json()["degradation"]
+
+    assert degradation["status"] == "compared"
+    assert degradation["degraded"] is False
+    assert {c["metric"] for c in degradation["metrics"]} == {
+        "accuracy",
+        "precision",
+        "recall",
+        "f1",
+        "roc_auc",
+    }
+    assert all(c["relative_change"] == pytest.approx(0) for c in degradation["metrics"])
+
+
+def test_a_much_worse_batch_is_degraded(client: TestClient, profile: bytes) -> None:
+    current, labels = _batch_like_reference(200, flip_labels=True)
+
+    degradation = _post(client, profile, current, labels).json()["degradation"]
+
+    assert degradation["degraded"] is True
+    accuracy = next(c for c in degradation["metrics"] if c["metric"] == "accuracy")
+    assert accuracy["current"] < accuracy["baseline"]
+    assert accuracy["degraded"] is True
+
+
+def test_without_config_the_baselines_rules_are_used(client: TestClient) -> None:
+    options = {**OPTIONS, "performance": {"probability_threshold": 0.3}}
+    profile = _profile(client, options)
+    current, labels = _batch_like_reference(100)
+
+    body = _post(client, profile, current, labels).json()
+
+    assert body["config"]["probability_threshold"] == 0.3
+    assert body["degradation"]["status"] == "compared"
+
+
+def test_a_different_threshold_is_not_comparable(client: TestClient, profile: bytes) -> None:
+    current, labels = _batch_like_reference(100)
+    response = client.post(
+        "/v1/performance",
+        files={
+            "profile": ("profile.json", profile, "application/json"),
+            "current": ("current.csv", current.encode(), "text/csv"),
+            "labels": ("labels.csv", labels.encode(), "text/csv"),
+        },
+        data={"config": json.dumps({"probability_threshold": 0.7})},
+    )
+
+    degradation = response.json()["degradation"]
+    assert degradation["status"] == "not_comparable"
+    assert "threshold" in degradation["reason"]
+
+
+def test_a_reference_without_predictions_has_no_baseline(client: TestClient) -> None:
+    profile = _profile(
+        client,
+        {"task_type": "binary_classification", "target_column": "label", "record_id_column": "id"},
+    )
+    assert json.loads(profile)["performance_baseline"] is None
+    current, labels = _batch_like_reference(50)
+
+    body = _post(client, profile, current, labels).json()
+
+    assert body["degradation"]["status"] == "no_baseline"
+    assert body["metrics"]["status"] == "unavailable"
+
+
+def test_profiles_without_a_baseline_field_still_work(client: TestClient, profile: bytes) -> None:
+    stored = json.loads(profile)
+    del stored["performance_baseline"]
+    current, labels = _batch_like_reference(50)
+
+    body = _post(client, json.dumps(stored).encode(), current, labels).json()
+
+    assert body["degradation"]["status"] == "no_baseline"
+    assert body["metrics"]["status"] == "evaluated"

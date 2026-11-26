@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from driftwatch_analytics.api.errors import ApiError, pydantic_errors
 from driftwatch_analytics.api.models import IssueOut
 from driftwatch_analytics.api.uploads import read_csv_upload
+from driftwatch_analytics.performance import PerformanceConfig, reference_baseline
 from driftwatch_analytics.profiling import (
     ProfileConfig,
     ProfileError,
@@ -40,6 +41,10 @@ class ProfileOptions(BaseModel):
         default=None, description="Joins late labels to predictions; kept, not monitored"
     )
     profile: ProfileConfig = ProfileConfig()
+    performance: PerformanceConfig = Field(
+        default_factory=PerformanceConfig,
+        description="Rules for the performance baseline (and the default for later batches)",
+    )
 
 
 class ProfileResponse(BaseModel):
@@ -92,6 +97,9 @@ def create_profile(
         profile = build_reference_profile(text, schema, parsed_options.profile)
     except ProfileError as exc:
         raise ApiError(422, "unprofilable-dataset", "Dataset cannot be profiled", str(exc)) from exc
+    baseline = reference_baseline(text, schema, parsed_options.performance)
+    if baseline is not None:
+        profile = profile.model_copy(update={"performance_baseline": baseline})
 
     return ProfileResponse(
         profile=profile, issues=[IssueOut.from_issue(issue) for issue in profile.issues]

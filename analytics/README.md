@@ -2,7 +2,7 @@
 
 **Status:** Milestone 1 complete; Milestone 3 in progress (3.1a: prediction
 and target columns; 3.2a: joining labels by record id; 3.3a: performance
-metrics). Milestone 1 implemented: service scaffold with
+metrics; 3.4a: performance baseline and degradation). Milestone 1 implemented: service scaffold with
 `/health` (1.1), the seeded synthetic data generator (1.2) and CSV loading
 with schema inference and batch validation (1.3), reference profiles
 (1.4), numeric drift with PSI and KS (1.5), and categorical drift with
@@ -275,7 +275,7 @@ Interactive docs: `/docs`; machine-readable schema: `/openapi.json`.
 | `GET` | `/health` | | `200 {"status": "ok", "engine_version": "..."}` |
 | `POST` | `/v1/profile` | `file`: reference CSV; `options` (optional): JSON `ProfileOptions` | `200 {"profile": ReferenceProfile, "issues": [...]}` |
 | `POST` | `/v1/drift` | `profile`: profile JSON **file**; `current`: current CSV; `config` (optional): JSON `DriftConfig` | `200 DriftResponse` |
-| `POST` | `/v1/performance` | `profile`: profile JSON **file**; `current`: the batch CSV; `labels`: CSV with the record id and target columns; `config` (optional): JSON `PerformanceConfig` | `200 {"engine_version", "profile_engine_version", "config", "join": JoinReport, "metrics": PerformanceMetrics}` |
+| `POST` | `/v1/performance` | `profile`: profile JSON **file**; `current`: the batch CSV; `labels`: CSV with the record id and target columns; `config` (optional): JSON `PerformanceConfig` | `200 {"engine_version", "profile_engine_version", "config", "join": JoinReport, "metrics": PerformanceMetrics, "degradation": Degradation}` |
 
 The profile is sent as a file part, not a text field, because Starlette
 limits ordinary form fields to 1 MB and a profile can be larger (about
@@ -300,6 +300,8 @@ curl -F file=@reference.csv \
  "prediction_column": "<column>",
  "target_column": "<column>",
  "record_id_column": "<column>",
+ "performance": {"positive_label": null, "probability_threshold": 0.5,
+                 "min_evaluated": 30, "degradation_tolerance": 0.05},
  "profile": {"n_bins": 10, "sample_size": 10000, "max_categories": 100, "seed": 42}}
 ```
 
@@ -366,6 +368,25 @@ guessed. A probability prediction with non-boolean labels needs
 `positive_label` (status `unavailable` otherwise). The target's type follows
 the task like the prediction's: numeric for regression, class labels for
 classification.
+
+### Performance baseline and `Degradation` (`/v1/performance`)
+
+When the reference CSV contains both the prediction and the target, profiling
+also scores the model on the reference itself and stores it in the profile as
+`performance_baseline` (`{"config": PerformanceConfig, "metrics":
+PerformanceMetrics}`), using `options.performance`. Use validation data for
+the reference, not training data: a baseline measured on the data the model
+was fitted on is optimistic, so later batches look degraded.
+
+`/v1/performance` without a `config` applies the baseline's config, so the
+two are computed under the same rules. `degradation`:
+
+| Field | Meaning |
+|-------|---------|
+| `status` | `compared`, `no_baseline` (reference had no prediction + target) or `not_comparable` (`reason`: a side has no metrics, or task, probability threshold or positive class differ) |
+| `tolerance` | `degradation_tolerance` used (default 0.05) |
+| `metrics` | Per metric on both sides: `baseline`, `current`, `relative_change` (positive = worse: `(baseline − current)/|baseline|`, or `(current − baseline)/|baseline|` for MAE and RMSE), `degraded` (`relative_change > tolerance`), `note` |
+| `degraded` | `true` if any metric is degraded; `null` if none could be judged (undefined values, a baseline of 0) |
 
 ### `DriftResponse`
 

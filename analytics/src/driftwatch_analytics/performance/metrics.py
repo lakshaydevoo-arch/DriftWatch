@@ -54,6 +54,9 @@ class PerformanceConfig(_Frozen):
     probability_threshold: float = Field(default=0.5, gt=0, lt=1)
     # Required for binary classification with non-boolean labels.
     positive_label: str | None = None
+    # A metric is degraded when worse than the baseline by more than this,
+    # relative to the baseline (design §6).
+    degradation_tolerance: float = Field(default=0.05, ge=0, le=1)
 
 
 class MetricsStatus(StrEnum):

@@ -9,10 +9,12 @@ from driftwatch_analytics._version import ENGINE_VERSION
 from driftwatch_analytics.api.errors import ApiError, pydantic_errors
 from driftwatch_analytics.api.uploads import read_csv_upload, read_upload
 from driftwatch_analytics.performance import (
+    Degradation,
     JoinError,
     JoinReport,
     PerformanceConfig,
     PerformanceMetrics,
+    compare_to_baseline,
     compute_metrics,
     join_labels,
 )
@@ -28,6 +30,7 @@ class PerformanceResponse(BaseModel):
     config: PerformanceConfig
     join: JoinReport
     metrics: PerformanceMetrics
+    degradation: Degradation
 
 
 @router.post(
@@ -47,12 +50,15 @@ def evaluate_performance(
         str | None, Form(description="JSON-encoded PerformanceConfig (optional)")
     ] = None,
 ) -> PerformanceResponse:
-    """Join labels to the batch by record id and compute metrics on the joined rows."""
+    """Join labels to the batch, compute metrics on the joined rows and compare them with
+    the reference's performance baseline.
+
+    Without ``config``, the rules the baseline was computed with are used, so the
+    comparison is like for like.
+    """
     settings: Settings = request.app.state.settings
     try:
-        performance_config = (
-            PerformanceConfig.model_validate_json(config) if config else PerformanceConfig()
-        )
+        requested = PerformanceConfig.model_validate_json(config) if config else None
     except ValidationError as exc:
         raise ApiError(
             422,
@@ -73,16 +79,20 @@ def evaluate_performance(
             "the profile is not a valid DriftWatch reference profile",
             pydantic_errors(exc),
         ) from exc
+    baseline = reference.performance_baseline
+    performance_config = requested or (baseline.config if baseline else PerformanceConfig())
     batch = read_csv_upload(current, settings.max_upload_bytes, "current")
     label_rows = read_csv_upload(labels, settings.max_upload_bytes, "labels")
     try:
         result = join_labels(batch, label_rows, reference.dataset_schema)
     except JoinError as exc:
         raise ApiError(422, exc.kind, "Labels cannot be joined", str(exc), exc.errors) from exc
+    metrics = compute_metrics(batch, result.joined, reference.dataset_schema, performance_config)
     return PerformanceResponse(
         engine_version=ENGINE_VERSION,
         profile_engine_version=reference.engine_version,
         config=performance_config,
         join=result.report,
-        metrics=compute_metrics(batch, result.joined, reference.dataset_schema, performance_config),
+        metrics=metrics,
+        degradation=compare_to_baseline(metrics, performance_config, baseline),
     )
