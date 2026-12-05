@@ -3,6 +3,7 @@
 [![analytics](https://github.com/lakshaydevoo-arch/DriftWatch/actions/workflows/analytics.yml/badge.svg)](https://github.com/lakshaydevoo-arch/DriftWatch/actions/workflows/analytics.yml)
 [![backend](https://github.com/lakshaydevoo-arch/DriftWatch/actions/workflows/backend.yml/badge.svg)](https://github.com/lakshaydevoo-arch/DriftWatch/actions/workflows/backend.yml)
 [![engine-contract](https://github.com/lakshaydevoo-arch/DriftWatch/actions/workflows/engine-contract.yml/badge.svg)](https://github.com/lakshaydevoo-arch/DriftWatch/actions/workflows/engine-contract.yml)
+[![frontend](https://github.com/lakshaydevoo-arch/DriftWatch/actions/workflows/frontend.yml/badge.svg)](https://github.com/lakshaydevoo-arch/DriftWatch/actions/workflows/frontend.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **DriftWatch** is an open-source ML model monitoring platform. It compares
@@ -13,7 +14,7 @@ reproducible statistical methods.
 > **Project status: early development (v0.1 not released yet).** The
 > statistical engine (Milestone 1), the backend API (Milestone 2) and
 > prediction drift and performance monitoring (Milestone 3) are complete; the
-> dashboard (Milestone 4) comes next. Progress: [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md)
+> dashboard (Milestone 4) is in progress. Progress: [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md)
 > and the [issues](https://github.com/lakshaydevoo-arch/DriftWatch/issues).
 
 ## What it does today
@@ -53,14 +54,15 @@ and limitations: [ML_MONITORING_DESIGN.md](ML_MONITORING_DESIGN.md).
 
 Each module's README has setup, run and test instructions:
 [analytics/README.md](analytics/README.md) (engine) and
-[backend/README.md](backend/README.md) (API). A one-command Docker Compose
+[backend/README.md](backend/README.md) (API),
+[frontend/README.md](frontend/README.md) (dashboard). A one-command Docker Compose
 setup is planned (Milestone 5).
 
 ## Prerequisites
 
 - Java 21 (JDK); Maven is downloaded by the backend's wrapper (`./mvnw`)
 - Python 3.12+
-- Node.js 20+ and npm
+- Node.js 22.22+ or 24.15+ and npm
 - PostgreSQL 16 (or Docker)
 - Docker (for integration tests and the full-stack setup)
 

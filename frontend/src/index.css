@@ -1,0 +1,36 @@
+:root {
+  color-scheme: light dark;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  margin: 0;
+}
+
+.app-header {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.75rem 1.5rem;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+}
+
+.app-title {
+  font-weight: 600;
+  font-size: 1.125rem;
+}
+
+.app-subtitle {
+  opacity: 0.7;
+  font-size: 0.875rem;
+}
+
+.app-main {
+  padding: 1.5rem;
+}

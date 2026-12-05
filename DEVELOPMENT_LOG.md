@@ -7,6 +7,74 @@ following session's commit (or read with `git log`).
 
 ---
 
+## 2026-12-05 — Milestone 4.1: dashboard scaffold — closes #4
+
+**Feature implemented**
+
+- `frontend/`: Vite + React 19 + TypeScript 6.0 in strict mode (with
+  `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`), ESLint
+  (`typescript-eslint` strict type-checked rules, React hooks rules),
+  Prettier, Vitest with Testing Library in jsdom, `package-lock.json`.
+- An application shell (header and main area) with one component test.
+- `.github/workflows/frontend.yml`: format check, lint, type check, tests
+  and build on Node 22 and 24, `npm ci`, actions pinned to commit SHAs.
+- Decision D9: the dashboard reaches the backend on one origin. Vite's dev
+  server proxies `/api` to the backend (`DRIFTWATCH_BACKEND_URL`, default
+  `http://localhost:8080`); Compose will use a reverse proxy the same way.
+
+**Why this design**
+
+- A same-origin proxy instead of CORS: nothing to configure on the backend,
+  no allowed-origin list to keep correct, and the app uses relative URLs, so
+  the same build runs in development and in a container.
+- TypeScript 6.0, not 7.0: `typescript-eslint` 8.74 supports TypeScript up to
+  6.0, and type-aware linting is worth more than the newest compiler today.
+- Node 22.22+ or 24.15+: the lowest versions every tool supports (jsdom and
+  Vitest set the floor).
+
+**Trade-offs and failure cases**
+
+- The proxy only exists in `npm run dev`. `npm run preview` serves the build
+  without it, so API calls there fail until Compose provides the reverse
+  proxy (Milestone 5).
+- With the backend stopped, proxied calls return `502` from the dev server;
+  the API client (4.2) has to treat that as "backend unavailable", not as a
+  problem detail.
+
+**Files changed**
+
+- `frontend/`: `package.json`, `package-lock.json`, `.nvmrc`,
+  `.prettierrc.json`, `.prettierignore`, `index.html`, `vite.config.ts`,
+  `eslint.config.js`, `tsconfig.json`, `tsconfig.app.json`,
+  `tsconfig.node.json`, `src/main.tsx`, `src/App.tsx`, `src/App.test.tsx`,
+  `src/index.css`, `src/test/setup.ts`, `README.md`
+- `.github/workflows/frontend.yml`
+- Docs: `README.md` (badge, status, prerequisites), `ARCHITECTURE.md` (D9),
+  `DEVELOPMENT_ROADMAP.md`, `CHANGELOG.md`, this log
+
+**Tests executed**
+
+- `npm run format:check`, `npm run lint`, `npm run typecheck`: clean.
+- `npm test`: 1 passed.
+- `npm run build`: succeeded.
+- Lint and type check fail as expected on a temporary file using `any`
+  (removed), so the checks are really active.
+- `npm run dev`: the page is served on port 5173 and `/api/v1/models` is
+  forwarded to port 8080. The backend was not running (Docker was not
+  available), so the proxy returned `502`; a full round trip through the
+  proxy is not yet verified.
+
+**Commit hash**
+
+- To be recorded in the next entry (see `git log`). The previous entry
+  (3.4b) is `9b0a21c`.
+
+**Remaining work**
+
+- 4.2 typed API client (#5), then 4.3–4.6 (#6–#9).
+
+---
+
 ## 2026-11-27 — Milestone 3.4b: baseline and degradation in the API — closes #3
 
 Milestone 3 is complete with this entry.

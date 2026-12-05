@@ -9,6 +9,8 @@ first release.
 
 ### Added
 
+- `frontend`: dashboard scaffold (Vite, React, TypeScript strict, ESLint,
+  Prettier, Vitest) with a dev-server proxy to the backend and a CI workflow.
 - MIT license; security policy; GitHub issue and pull request templates.
 
 - Project documentation: architecture, ML monitoring design, roadmap,
