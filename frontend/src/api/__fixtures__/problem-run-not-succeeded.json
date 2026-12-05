@@ -1,0 +1,10 @@
+{
+  "status": 409,
+  "body": {
+    "detail": "Monitoring run 01a2476e-18e8-7e49-ab84-142a1ce838d5 is FAILED; per-feature results exist only for SUCCEEDED runs",
+    "status": 409,
+    "title": "Run has no results",
+    "type": "urn:driftwatch:problem:run-not-succeeded",
+    "runStatus": "FAILED"
+  }
+}

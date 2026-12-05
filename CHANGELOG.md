@@ -11,6 +11,9 @@ first release.
 
 - `frontend`: dashboard scaffold (Vite, React, TypeScript strict, ESLint,
   Prettier, Vitest) with a dev-server proxy to the backend and a CI workflow.
+- `frontend`: typed API client for every backend endpoint, with errors as
+  typed problems (`ProblemError`, `UnavailableError`,
+  `UnexpectedResponseError`), tested against recorded real responses.
 - MIT license; security policy; GitHub issue and pull request templates.
 
 - Project documentation: architecture, ML monitoring design, roadmap,

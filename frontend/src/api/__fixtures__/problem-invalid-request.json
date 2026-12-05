@@ -1,0 +1,15 @@
+{
+  "status": 400,
+  "body": {
+    "detail": "The request body has invalid fields.",
+    "status": 400,
+    "title": "Invalid request",
+    "type": "urn:driftwatch:problem:invalid-request",
+    "errors": [
+      {
+        "field": "name",
+        "message": "must be 1-100 lowercase letters, digits or hyphens, starting and ending with a letter or digit"
+      }
+    ]
+  }
+}

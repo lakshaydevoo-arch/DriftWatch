@@ -1,0 +1,9 @@
+{
+  "status": 422,
+  "body": {
+    "detail": "'file': duplicate column names: ['a']",
+    "status": 422,
+    "title": "Rejected by analysis",
+    "type": "urn:driftwatch:problem:invalid-csv"
+  }
+}

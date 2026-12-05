@@ -1,0 +1,15 @@
+{
+  "status": 422,
+  "body": {
+    "detail": "record ids must be unique; 1 id(s) repeat in the labels CSV",
+    "status": 422,
+    "title": "Rejected by analysis",
+    "type": "urn:driftwatch:problem:duplicate-record-ids",
+    "errors": [
+      {
+        "part": "labels",
+        "n_duplicated_ids": 1
+      }
+    ]
+  }
+}

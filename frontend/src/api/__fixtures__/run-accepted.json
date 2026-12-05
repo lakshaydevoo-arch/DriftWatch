@@ -1,0 +1,21 @@
+{
+  "status": 202,
+  "body": {
+    "id": "01a2476e-168a-75ce-975e-920c306071ea",
+    "modelId": "01a2476e-14f7-7fef-a29f-c608e9ea4e05",
+    "referenceId": "01a2476e-1675-7ca7-a550-75fb60165d80",
+    "currentDataset": {
+      "id": "01a2476e-1689-799d-b1c4-d2bb41a639ee",
+      "sha256": "4360d03d28c6e38802410a0d6f7fdd09920748efd1afad8992ddc082e34f6f95",
+      "byteSize": 18875,
+      "originalFilename": "2026-12-01.csv"
+    },
+    "status": "PENDING",
+    "requestedConfig": null,
+    "result": null,
+    "error": null,
+    "createdAt": "2026-12-05T18:18:46.794226Z",
+    "startedAt": null,
+    "finishedAt": null
+  }
+}

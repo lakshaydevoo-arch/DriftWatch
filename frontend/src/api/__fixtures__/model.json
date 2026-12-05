@@ -1,0 +1,12 @@
+{
+  "status": 200,
+  "body": {
+    "id": "01a2476e-14f7-7fef-a29f-c608e9ea4e05",
+    "name": "credit-risk-1796494726",
+    "taskType": "BINARY_CLASSIFICATION",
+    "targetColumn": "defaulted",
+    "predictionColumn": "score",
+    "recordIdColumn": "application",
+    "createdAt": "2026-12-05T18:18:46.386823Z"
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "status": 200,
+  "body": {
+    "runId": "01a2476e-168a-75ce-975e-920c306071ea",
+    "totalFeatures": 3,
+    "returnedFeatures": 2,
+    "features": [
+      {
+        "name": "age",
+        "role": "feature",
+        "drift": {
+          "psi": 0.9174549172720431,
+          "kind": "numeric",
+          "method": "psi",
+          "n_bins": 10,
+          "threshold": 0.2,
+          "ks_p_value": 1.303133011789341e-75,
+          "noise_floor": 0.037728443721303156,
+          "ks_statistic": 0.38375000000000004,
+          "current_count": 800,
+          "drift_detected": true,
+          "reference_count": 2000,
+          "current_proportions": [
+            0.01, 0.03125, 0.02125, 0.04375, 0.03625, 0.0875, 0.1075, 0.12875, 0.16125, 0.3725
+          ],
+          "effective_threshold": 0.2,
+          "reference_proportions": [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1],
+          "reference_sample_size": 2000,
+          "wasserstein_normalized": 0.9845800530943354
+        },
+        "flags": [],
+        "status": "evaluated",
+        "logical_type": "numeric",
+        "drift_detected": true,
+        "valid_count_current": 800,
+        "invalid_rate_current": 0.0,
+        "missing_rate_current": 0.0,
+        "missing_rate_reference": 0.0
+      },
+      {
+        "name": "score",
+        "role": "prediction",
+        "drift": {
+          "psi": 1.4828691370172993,
+          "kind": "numeric",
+          "method": "psi",
+          "n_bins": 10,
+          "threshold": 0.2,
+          "ks_p_value": 2.2006392185062155e-115,
+          "noise_floor": 0.03666347247914082,
+          "ks_statistic": 0.471,
+          "current_count": 800,
+          "drift_detected": true,
+          "reference_count": 2000,
+          "current_proportions": [
+            0.00375, 0.01375, 0.0175, 0.02375, 0.04875, 0.06375, 0.06625, 0.10375, 0.15625, 0.5025
+          ],
+          "effective_threshold": 0.2,
+          "reference_proportions": [0.1, 0.1, 0.1, 0.1, 0.1005, 0.0995, 0.1, 0.1, 0.1, 0.1],
+          "reference_sample_size": 2000,
+          "wasserstein_normalized": 1.3721732539418312
+        },
+        "flags": [],
+        "status": "evaluated",
+        "logical_type": "numeric",
+        "drift_detected": true,
+        "valid_count_current": 800,
+        "invalid_rate_current": 0.0,
+        "missing_rate_current": 0.0,
+        "missing_rate_reference": 0.0
+      }
+    ]
+  }
+}

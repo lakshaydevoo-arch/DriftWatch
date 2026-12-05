@@ -1,0 +1,9 @@
+{
+  "status": 409,
+  "body": {
+    "detail": "A model named 'credit-risk-1796494726' already exists",
+    "status": 409,
+    "title": "Model name taken",
+    "type": "urn:driftwatch:problem:model-name-taken"
+  }
+}

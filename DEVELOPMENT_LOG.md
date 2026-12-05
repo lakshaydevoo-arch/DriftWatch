@@ -7,6 +7,86 @@ following session's commit (or read with `git log`).
 
 ---
 
+## 2026-12-05 — Milestone 4.2: typed API client — closes #5
+
+**Feature implemented**
+
+- `frontend/src/api/types.ts`: types for models, pages, references (columns,
+  baseline), runs (result, error), per-feature results (numeric and
+  categorical drift, discriminated by `kind`), labels (join report, metrics,
+  degradation, config), and the optional request options.
+- `problem.ts`: `ApiError` with three subclasses, discriminated by `kind`:
+  `ProblemError` (RFC 9457 problem; `problemKind`, `fieldErrors`,
+  `retryAfterSeconds`), `UnavailableError` (no connection, or a gateway
+  `502`/`503`/`504` without a problem body), `UnexpectedResponseError`.
+  `ProblemKind` lists the backend's, the engine's and failed runs' kinds and
+  still accepts unknown ones.
+- `client.ts`: `createApiClient({ baseUrl?, fetch? })` with one method per
+  endpoint (12), relative URLs by default (D9), multipart uploads with
+  optional JSON options/config parts, abort signals.
+- `scripts/record-fixtures.py` (standard library only) and 24 fixtures
+  recorded from the real backend and engine: every response type and 11
+  problem kinds.
+
+**Why this design**
+
+- Engine payloads keep snake_case in the types because the backend passes
+  them through unchanged (D7); renaming them in the client would mean two
+  names for one field across docs, engine and dashboard.
+- No run-time schema library: `types.test.ts` lists each type's fields with a
+  helper the compiler checks against the type (none missing, none extra),
+  and the test checks the same lists against the recorded JSON. A contract
+  change that is not mirrored in `types.ts` fails CI. Cheaper than validating
+  every response in the browser, at the cost of not catching a backend that
+  is newer than the dashboard at run time.
+- Errors are classes with a `kind` instead of result objects, so pages can
+  use ordinary `try`/`catch` (and later data-fetching libraries) and still
+  handle every case.
+
+**Trade-offs and failure cases**
+
+- Fixtures are a snapshot: re-record them after a backend contract change
+  (README explains how). They hold synthetic data only.
+- Per-feature results carry bin *proportions* but not bin *edges* (those are
+  in the stored profile, which the API does not return). The histograms in
+  4.5 need the edges, so 4.5 has to add them to the backend's response first.
+
+**Files changed**
+
+- `frontend/src/api/`: `types.ts`, `problem.ts`, `client.ts`, `index.ts`,
+  `fixtures.ts`, `types.test.ts`, `client.test.ts`, `__fixtures__/*.json`
+  (24)
+- `frontend/scripts/record-fixtures.py`
+- Docs: `frontend/README.md` (API client, errors, re-recording),
+  `DEVELOPMENT_ROADMAP.md`, `CHANGELOG.md`, this log
+
+**Tests executed**
+
+- `npm run format:check`, `lint`, `typecheck`: clean. `npm test`: 41 passed
+  (6 contract, 34 client, 1 app). `npm run build`: succeeded.
+- Mutation checks (reverted): a field added to `Model` fails the type check;
+  a field added to a fixture fails `types.test.ts`.
+- Live, in a browser through the Vite proxy against the real backend and
+  engine: list/get/create models, reference, run history, drifted features,
+  labels, a multipart run upload, and `model-not-found`, `invalid-request`
+  (field errors), `labels-not-found` and `run-not-succeeded` as typed
+  problems. With the backend stopped, the proxy's `502` became
+  `UnavailableError`. This also closes 4.1's open point (round trip through
+  the proxy).
+- `ruff check` and `ruff format` on the recorder script.
+
+**Commit hash**
+
+- To be recorded in the next entry (see `git log`). The previous entry
+  (4.1) is `8143343`.
+
+**Remaining work**
+
+- 4.3 models list and model detail (#6), then 4.4–4.6 (#7–#9). 4.5 needs bin
+  edges in the per-feature API first.
+
+---
+
 ## 2026-12-05 — Milestone 4.1: dashboard scaffold — closes #4
 
 **Feature implemented**

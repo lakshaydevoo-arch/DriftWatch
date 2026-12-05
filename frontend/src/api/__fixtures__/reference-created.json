@@ -1,0 +1,79 @@
+{
+  "status": 201,
+  "body": {
+    "id": "01a2476e-1675-7ca7-a550-75fb60165d80",
+    "modelId": "01a2476e-14f7-7fef-a29f-c608e9ea4e05",
+    "dataset": {
+      "id": "01a2476e-1671-7b3f-a499-a0e624937266",
+      "sha256": "9fe28ec4309161d98edce19eebf21f2bcac4aaea6bb65b9e9d307e0d0abfabc4",
+      "byteSize": 52315,
+      "originalFilename": "reference.csv"
+    },
+    "rowCount": 2000,
+    "engineVersion": "0.1.0.dev0",
+    "columns": [
+      {
+        "name": "application",
+        "logicalType": "categorical",
+        "role": "record_id",
+        "monitored": false,
+        "excludedReason": "record_id"
+      },
+      {
+        "name": "age",
+        "logicalType": "numeric",
+        "role": "feature",
+        "monitored": true,
+        "excludedReason": null
+      },
+      {
+        "name": "region",
+        "logicalType": "categorical",
+        "role": "feature",
+        "monitored": true,
+        "excludedReason": null
+      },
+      {
+        "name": "score",
+        "logicalType": "numeric",
+        "role": "prediction",
+        "monitored": true,
+        "excludedReason": null
+      },
+      {
+        "name": "defaulted",
+        "logicalType": "boolean",
+        "role": "target",
+        "monitored": false,
+        "excludedReason": "target_column"
+      }
+    ],
+    "issues": [],
+    "performanceBaseline": {
+      "config": {
+        "min_evaluated": 30,
+        "probability_threshold": 0.5,
+        "positive_label": null,
+        "degradation_tolerance": 0.05
+      },
+      "metrics": {
+        "status": "evaluated",
+        "task_type": "binary_classification",
+        "reason": null,
+        "n_evaluated": 2000,
+        "n_missing_predictions": 0,
+        "n_invalid_predictions": 0,
+        "positive_label": "true",
+        "metrics": {
+          "accuracy": 0.732,
+          "precision": 0.617363344051447,
+          "recall": 0.31527093596059114,
+          "f1": 0.41739130434782606,
+          "roc_auc": 0.7301069861495255
+        },
+        "notes": []
+      }
+    },
+    "createdAt": "2026-12-05T18:18:46.773615Z"
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "status": 200,
+  "body": {
+    "id": "01a2476e-17bf-7841-aa19-ce978774ca7f",
+    "runId": "01a2476e-168a-75ce-975e-920c306071ea",
+    "dataset": {
+      "id": "01a2476e-17be-78d4-9ba6-2edaeaa671c7",
+      "sha256": "afe6fc745a0ad667fff9355a5a98bc4ce57b635178adf447823b28eed2bfd7b0",
+      "byteSize": 4867,
+      "originalFilename": "labels.csv"
+    },
+    "engineVersion": "0.1.0.dev0",
+    "join": {
+      "n_joined": 700,
+      "join_rate": 0.875,
+      "n_matched": 700,
+      "n_label_rows": 705,
+      "n_current_rows": 800,
+      "n_invalid_labels": 0,
+      "n_missing_labels": 0,
+      "n_unmatched_labels": 5,
+      "n_labels_without_id": 0,
+      "n_current_without_id": 0
+    },
+    "metrics": {
+      "notes": [],
+      "reason": null,
+      "status": "evaluated",
+      "metrics": {
+        "f1": 0.5974025974025974,
+        "recall": 0.5897435897435898,
+        "roc_auc": 0.509771286524054,
+        "accuracy": 0.5128571428571429,
+        "precision": 0.6052631578947368
+      },
+      "task_type": "binary_classification",
+      "n_evaluated": 700,
+      "positive_label": "true",
+      "n_invalid_predictions": 0,
+      "n_missing_predictions": 0
+    },
+    "degradation": {
+      "reason": null,
+      "status": "compared",
+      "metrics": [
+        {
+          "note": null,
+          "metric": "accuracy",
+          "current": 0.5128571428571429,
+          "baseline": 0.732,
+          "degraded": true,
+          "relative_change": 0.299375487900078
+        },
+        {
+          "note": null,
+          "metric": "precision",
+          "current": 0.6052631578947368,
+          "baseline": 0.617363344051447,
+          "degraded": false,
+          "relative_change": 0.01959978070175447
+        },
+        {
+          "note": null,
+          "metric": "recall",
+          "current": 0.5897435897435898,
+          "baseline": 0.31527093596059114,
+          "degraded": false,
+          "relative_change": -0.8705929487179488
+        },
+        {
+          "note": null,
+          "metric": "f1",
+          "current": 0.5974025974025974,
+          "baseline": 0.41739130434782606,
+          "degraded": false,
+          "relative_change": -0.4312770562770563
+        },
+        {
+          "note": null,
+          "metric": "roc_auc",
+          "current": 0.509771286524054,
+          "baseline": 0.7301069861495255,
+          "degraded": true,
+          "relative_change": 0.3017854969276337
+        }
+      ],
+      "degraded": true,
+      "tolerance": 0.05
+    },
+    "config": {
+      "min_evaluated": 30,
+      "positive_label": null,
+      "degradation_tolerance": 0.05,
+      "probability_threshold": 0.5
+    },
+    "createdAt": "2026-12-05T18:18:47.103340Z"
+  }
+}

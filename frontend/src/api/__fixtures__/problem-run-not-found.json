@@ -1,0 +1,9 @@
+{
+  "status": 404,
+  "body": {
+    "detail": "Monitoring run 00000000-0000-0000-0000-000000000000 does not exist",
+    "status": 404,
+    "title": "Run not found",
+    "type": "urn:driftwatch:problem:run-not-found"
+  }
+}

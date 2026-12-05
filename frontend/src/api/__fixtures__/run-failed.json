@@ -1,0 +1,38 @@
+{
+  "status": 200,
+  "body": {
+    "id": "01a2476e-18e8-7e49-ab84-142a1ce838d5",
+    "modelId": "01a2476e-14f7-7fef-a29f-c608e9ea4e05",
+    "referenceId": "01a2476e-1675-7ca7-a550-75fb60165d80",
+    "currentDataset": {
+      "id": "01a2476e-18e7-766a-b0e0-4b1e61152db3",
+      "sha256": "32f12f0b0e1d1fa72621ba6c7686a90e1010d5f266e94e92cff76007a6c9599d",
+      "byteSize": 28,
+      "originalFilename": "broken.csv"
+    },
+    "status": "FAILED",
+    "requestedConfig": null,
+    "result": null,
+    "error": {
+      "type": "urn:driftwatch:problem:schema-mismatch",
+      "message": "the current batch is missing monitored columns",
+      "details": [
+        {
+          "code": "missing_column",
+          "column": "region",
+          "message": "required column 'region' is missing",
+          "severity": "error"
+        },
+        {
+          "code": "missing_column",
+          "column": "score",
+          "message": "required column 'score' is missing",
+          "severity": "error"
+        }
+      ]
+    },
+    "createdAt": "2026-12-05T18:18:47.400830Z",
+    "startedAt": "2026-12-05T18:18:47.401917Z",
+    "finishedAt": "2026-12-05T18:18:47.412027Z"
+  }
+}

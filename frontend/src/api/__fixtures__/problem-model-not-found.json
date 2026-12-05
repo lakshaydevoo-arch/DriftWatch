@@ -1,0 +1,9 @@
+{
+  "status": 404,
+  "body": {
+    "detail": "No model with id 00000000-0000-0000-0000-000000000000",
+    "status": 404,
+    "title": "Model not found",
+    "type": "urn:driftwatch:problem:model-not-found"
+  }
+}

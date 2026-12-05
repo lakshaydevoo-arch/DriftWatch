@@ -1,0 +1,15 @@
+{
+  "status": 400,
+  "body": {
+    "detail": "One or more request parameters are invalid.",
+    "status": 400,
+    "title": "Invalid parameter",
+    "type": "urn:driftwatch:problem:invalid-parameter",
+    "errors": [
+      {
+        "field": "size",
+        "message": "must be greater than or equal to 1"
+      }
+    ]
+  }
+}

@@ -83,7 +83,7 @@ Depends on: Milestone 1 API contracts (1.8).
 ## Milestone 4 — Dashboard (React + TypeScript) 🔄
 
 - ✅ 4.1 Vite + React + TS scaffold, ESLint, Prettier, Vitest, CI job ([#4](https://github.com/lakshaydevoo-arch/DriftWatch/issues/4))
-- ⏳ 4.2 Typed API client for backend contracts ([#5](https://github.com/lakshaydevoo-arch/DriftWatch/issues/5))
+- ✅ 4.2 Typed API client for backend contracts ([#5](https://github.com/lakshaydevoo-arch/DriftWatch/issues/5))
 - ⏳ 4.3 Models list and model detail page ([#6](https://github.com/lakshaydevoo-arch/DriftWatch/issues/6))
 - ⏳ 4.4 Run detail: per-feature results table, drift flags, warnings ([#7](https://github.com/lakshaydevoo-arch/DriftWatch/issues/7))
 - ⏳ 4.5 Distribution comparison charts (reference vs. current histograms) ([#8](https://github.com/lakshaydevoo-arch/DriftWatch/issues/8))
