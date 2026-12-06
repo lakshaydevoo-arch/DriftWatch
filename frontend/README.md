@@ -1,8 +1,9 @@
 # frontend — monitoring dashboard
 
-**Status:** scaffold (4.1), typed API client (4.2), models list and model
-detail (4.3), run detail (4.4), distribution charts (4.5). Run history arrives
-with 4.6.
+**Status:** Milestone 4 complete: models list and detail, run detail with
+per-feature results and distribution charts, and run history with drift
+trends. Read-only: uploads, labels and performance results are API-only for
+now.
 
 React + TypeScript single-page app that talks only to the
 [backend](../backend/) REST API. It will show registered models, monitoring
@@ -42,12 +43,13 @@ serves the built files and forwards `/api` to the backend on one origin. See
 
 ## Pages
 
-| URL                            | Page                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/` (`?page=2`, ...)           | Models list, 20 per page. The page number is in the URL (counted from 1), so pages can be bookmarked                                                                                                                                                                                                                                                                                                                                                                                              |
-| `/models/{id}`                 | Model detail: configured columns; the current reference (file, rows, inferred type, role and monitoring status of each column, issues, performance baseline); the 10 most recent runs                                                                                                                                                                                                                                                                                                             |
-| `/runs/{id}` (`?drifted=true`) | Run detail: status (polled every 2 s while pending or running), summary with input-feature drift and prediction drift side by side, batch issues and engine warnings, and per-feature results (statistic, effective threshold, noise floor, missing rates, flags) with the prediction in its own table, and a chart per feature of the reference vs. current share in each bin or category. "Only drifted" is kept in the URL. A failed run shows the problem kind, message and validation issues |
-| anything else                  | Not-found page                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| URL                                         | Page                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/` (`?page=2`, ...)                        | Models list, 20 per page. The page number is in the URL (counted from 1), so pages can be bookmarked                                                                                                                                                                                                                                                                                                                                                                                              |
+| `/models/{id}`                              | Model detail: configured columns; the current reference (file, rows, inferred type, role and monitoring status of each column, issues, performance baseline); the 10 most recent runs                                                                                                                                                                                                                                                                                                             |
+| `/models/{id}/runs` (`?page=2&feature=age`) | Run history, 50 runs per page, oldest on the left in charts: input-feature drift share per run against the dataset-drift share, one feature's drift statistic (PSI or Jensen–Shannon distance) against its effective threshold (by default the model's prediction, so prediction drift over time), and the runs table. Both charts and the table cover the same runs; failed or unfinished runs, and runs without the feature, are gaps                                                           |
+| `/runs/{id}` (`?drifted=true`)              | Run detail: status (polled every 2 s while pending or running), summary with input-feature drift and prediction drift side by side, batch issues and engine warnings, and per-feature results (statistic, effective threshold, noise floor, missing rates, flags) with the prediction in its own table, and a chart per feature of the reference vs. current share in each bin or category. "Only drifted" is kept in the URL. A failed run shows the problem kind, message and validation issues |
+| anything else                               | Not-found page                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
 Every page has loading, empty and error states. Errors say what failed and
 offer a retry; an unreachable backend is reported as such. A model without
@@ -166,14 +168,18 @@ of one), so they also check which requests a page makes.
 | eslint, typescript-eslint, eslint-plugin-react-hooks, eslint-plugin-react-refresh | Linting                                                                    |
 | prettier                                                                          | Formatting                                                                 |
 
-Charts are plain SVG (`components/DistributionChart.tsx`), without a charting
-library: they are grouped bar charts and nothing more, and the same values are
+Charts are plain SVG (`components/DistributionChart.tsx`,
+`components/TrendChart.tsx`), without a charting library: they are grouped bar
+charts and simple line charts and nothing more, and the same values are
 available as a table under each chart. Numeric charts use one bar pair per
 reference quantile bin, equally wide, which is exactly what PSI compares (so the
 reference bars are about equally tall by construction); bins are labelled from
 the engine's `bin_edges`, or numbered for runs recorded before it returned them.
 Categorical charts show at most 30 bars; smaller categories beyond that are
-combined into one. Data loading is a small hook
+combined into one. Trend charts space runs equally in submission order (they
+are batches, not samples of a continuous signal) and get the feature series
+from the backend's `feature-history` endpoint, which pages exactly like the run
+history, so one request per chart covers a page. Data loading is a small hook
 (`lib/useResource.ts`) rather than a data-fetching library: pages only read,
 and nothing is shared between them. The hook also polls (the run page uses it
 while a run is in progress), keeping the last data on screen between polls.

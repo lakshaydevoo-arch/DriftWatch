@@ -1,0 +1,85 @@
+{
+  "status": 200,
+  "body": {
+    "modelId": "01a24c23-9811-72c4-a0ab-82a58fb2d5e2",
+    "feature": "age",
+    "items": [
+      {
+        "runId": "01a24c23-9b91-73be-8b40-5cac40fc2105",
+        "status": "FAILED",
+        "createdAt": "2026-12-06T16:15:31.729119Z",
+        "result": null
+      },
+      {
+        "runId": "01a24c23-9a73-752f-a753-98587855719c",
+        "status": "SUCCEEDED",
+        "createdAt": "2026-12-06T16:15:31.443272Z",
+        "result": {
+          "name": "age",
+          "role": "feature",
+          "drift": {
+            "psi": 0.008201849926026926,
+            "kind": "numeric",
+            "method": "psi",
+            "n_bins": 10,
+            "threshold": 0.2,
+            "ks_p_value": 0.8680642767138727,
+            "noise_floor": 0.037728443721303156,
+            "ks_statistic": 0.02475000000000005,
+            "current_count": 800,
+            "drift_detected": false,
+            "reference_count": 2000,
+            "effective_threshold": 0.2,
+            "reference_sample_size": 2000,
+            "wasserstein_normalized": 0.035232256645652334
+          },
+          "flags": [],
+          "status": "evaluated",
+          "logical_type": "numeric",
+          "drift_detected": false,
+          "valid_count_current": 800,
+          "invalid_rate_current": 0.0,
+          "missing_rate_current": 0.0,
+          "missing_rate_reference": 0.0
+        }
+      },
+      {
+        "runId": "01a24c23-9912-7bef-9bbf-b3cf6baec279",
+        "status": "SUCCEEDED",
+        "createdAt": "2026-12-06T16:15:31.090641Z",
+        "result": {
+          "name": "age",
+          "role": "feature",
+          "drift": {
+            "psi": 0.9174549172720431,
+            "kind": "numeric",
+            "method": "psi",
+            "n_bins": 10,
+            "threshold": 0.2,
+            "ks_p_value": 1.303133011789341e-75,
+            "noise_floor": 0.037728443721303156,
+            "ks_statistic": 0.38375000000000004,
+            "current_count": 800,
+            "drift_detected": true,
+            "reference_count": 2000,
+            "effective_threshold": 0.2,
+            "reference_sample_size": 2000,
+            "wasserstein_normalized": 0.9845800530943354
+          },
+          "flags": [],
+          "status": "evaluated",
+          "logical_type": "numeric",
+          "drift_detected": true,
+          "valid_count_current": 800,
+          "invalid_rate_current": 0.0,
+          "missing_rate_current": 0.0,
+          "missing_rate_reference": 0.0
+        }
+      }
+    ],
+    "page": 0,
+    "size": 20,
+    "totalItems": 3,
+    "totalPages": 1
+  }
+}

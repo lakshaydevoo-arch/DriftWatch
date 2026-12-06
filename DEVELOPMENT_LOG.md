@@ -7,6 +7,122 @@ following session's commit (or read with `git log`).
 
 ---
 
+## 2026-12-06 — Milestone 4.6: run history and drift over time — closes #9
+
+Two commits: 4.6a (backend, `d8701bf`) and 4.6b (dashboard, this entry's
+commit). With them, Milestone 4 is complete.
+
+**Feature implemented**
+
+- 4.6a, backend: `GET /api/v1/models/{id}/feature-history?feature=&page=&size=`
+  returns one feature across a model's runs. It pages through exactly the
+  same runs, in the same order, as `GET /api/v1/models/{id}/runs`; each item
+  is `{runId, status, createdAt, result}`, where `result` is that feature's
+  stored per-feature result without the per-bin and per-category arrays, or
+  `null` (run not succeeded, or feature not monitored in it). PostgreSQL
+  extracts the one feature from the `JSONB` result and drops the arrays.
+- 4.6a, backend: a missing required query parameter is now an
+  `invalid-parameter` problem with a field error, instead of Spring's untyped
+  default (found by the new endpoint's tests; no endpoint had a required
+  query parameter before).
+- 4.6b, dashboard: `/models/{id}/runs` (`?page=&feature=`), 50 runs a page:
+  - input drift: drift share per run against the run's dataset-drift share,
+    dataset-drift runs filled red;
+  - one feature's statistic (PSI or Jensen–Shannon distance) per run against
+    its effective threshold. The feature list is the reference's monitored
+    columns with the prediction first and selected by default, so prediction
+    drift over time is the default trend;
+  - the runs table (now a shared component, also used by the model page),
+    with "Newer"/"Older" paging that keeps the chosen feature.
+  The model page links to it ("Run history and trends").
+- `TrendChart` (plain SVG): equally spaced runs, gaps where a run has no
+  value, threshold as a dashed line, drifted points filled, a tooltip per
+  point. `lib/trend.ts` builds the points; `lib/paging.ts` is the shared
+  `?page=` parser.
+- Client: `getFeatureHistory`; types `FeatureHistory`, `FeatureTrendResult`
+  and the trend drift types; the recorder records two feature histories.
+
+**Why this design**
+
+- A backend endpoint rather than one `/runs/{id}/features` request per run:
+  a page of 50 runs would be 50 requests, each carrying every feature with
+  its distributions. One SQL query returns one feature, statistics only.
+- Aligned paging: the feature history counts every run, not only succeeded
+  ones, so page *n* of the runs and of a feature's history are the same runs.
+  The charts and the table on a page therefore always describe the same
+  runs, and failed runs appear as gaps instead of silently disappearing.
+- Prediction drift over time is the prediction column's feature trend, not a
+  separate chart: it is the same statistic, and the engine reports it the
+  same way.
+- Runs equally spaced rather than on a time axis: runs are batches submitted
+  whenever; a time axis would crowd runs submitted close together.
+
+**Trade-offs and failure cases**
+
+- A feature name that no run has gives a page of `null` results (200), not a
+  404: names come from the reference, which can change between runs.
+- When runs are submitted minutes apart, the three axis dates look alike;
+  real runs are usually days apart.
+- The dashboard stays read-only: uploads, labels and performance results are
+  API-only. Not part of Milestone 4's tasks; noted in the READMEs.
+
+**Files changed**
+
+- 4.6a: `backend/.../run/RunQueries.java`, `RunController.java`,
+  `FeatureHistoryResponse.java` (new), `common/ApiExceptionHandler.java`,
+  `RunResultsApiTest.java`; `backend/README.md`; `CHANGELOG.md`,
+  `DEVELOPMENT_ROADMAP.md`
+- 4.6b: `frontend/src/`: new `pages/RunHistoryPage.tsx`,
+  `components/TrendChart.tsx`, `components/RunsTable.tsx`, `lib/trend.ts`,
+  `lib/paging.ts` and tests; `App.tsx`, `api/client.ts`, `api/types.ts`,
+  `pages/ModelDetailPage.tsx`, `pages/ModelsPage.tsx`, `index.css` and
+  tests; `scripts/record-fixtures.py`; `api/__fixtures__/` re-recorded (two
+  new). Docs: `README.md`, `frontend/README.md`, `DEVELOPMENT_ROADMAP.md`,
+  `CHANGELOG.md`, this log
+
+**Tests executed**
+
+- Backend: `./mvnw verify` from a clean build: 236 passed, 21 skipped (the
+  engine contract tests, which need a live engine; they ran against one in
+  4.5 and run in CI). 6 new API tests: paging and order identical to the run
+  history on every page, arrays dropped (numeric and categorical), a feature
+  without drift statistics, runs without the feature and an unknown name,
+  invalid parameters, unknown model.
+- Backend mutation checks (reverted, each failed a test): `bin_edges` not
+  dropped; the history ordered oldest first.
+- Dashboard: `format:check`, `lint`, `typecheck`: clean; `npm test`: 144
+  passed (115 before, plus 12 history page, 3 chart, 12 trend logic of
+  which 8 are axis rounding cases, 1 client, 1 contract); `npm run build`:
+  succeeded.
+- Dashboard mutation checks (reverted, each failed a test): points newest
+  first; the line not broken at gaps; the "Newer" link keeping `page=1`; the
+  prediction not sorted first. A fifth, removing the explicit "prediction by
+  default" lookup, failed nothing: it was redundant with the sorting, so it
+  was removed.
+- Live, in a browser against the real backend and engine, with eight weekly
+  batches drifting gradually plus the recorder's runs: drift share rising
+  from 0 to 100%, the failed run as a gap, prediction PSI crossing its
+  threshold from week 4, switching to `region` (URL updated, JS distance
+  chart), the model page link. No console errors.
+- Found and fixed during the work: the first live recording showed the
+  feature history oldest first. The cause was a stale backend build left by
+  a mutation check (the source was restored with an older timestamp, so
+  Maven kept the mutated class); the committed code was right. Rebuilt clean,
+  re-recorded, and re-ran the full backend suite from a clean build.
+
+**Commit hash**
+
+- 4.6a is `d8701bf`; 4.6b to be recorded in the next entry. The previous
+  entry (4.5) is `96e72ae` (engine part `6b4050a`).
+
+**Remaining work**
+
+- Milestone 5: Dockerfiles (#10), Compose with a reverse proxy that serves
+  `index.html` for client-side routes (#11), demo script (#12), release
+  (#13). Open: #20 (categorical payload bound).
+
+---
+
 ## 2026-12-06 — Milestone 4.5: distribution charts — closes #8
 
 **Feature implemented**

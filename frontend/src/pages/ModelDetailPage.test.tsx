@@ -127,7 +127,9 @@ describe("model detail", () => {
     expect(clean.getByText("0 of 2")).toBeInTheDocument();
     expect(clean.getAllByText("No")).toHaveLength(2);
 
-    const runLinks = within(runs).getAllByRole("link");
+    const runLinks = within(runs)
+      .getAllByRole("link")
+      .filter((link) => link.getAttribute("href")?.startsWith("/runs/"));
     expect(runLinks.map((link) => link.getAttribute("href"))).toEqual(
       (fixtureBody("run-page") as Page<Run>).items.map((run) => `/runs/${run.id}`),
     );

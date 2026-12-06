@@ -19,6 +19,7 @@ import {
   type Run,
 } from "../api/index.ts";
 import { OptionalColumn } from "../components/OptionalColumn.tsx";
+import { RunsTable } from "../components/RunsTable.tsx";
 import { Empty, ErrorPanel, Loading } from "../components/status.tsx";
 import {
   exclusionLabel,
@@ -28,7 +29,6 @@ import {
   formatMetric,
   humanize,
   logicalTypeLabel,
-  runStatusLabel,
   taskTypeLabel,
 } from "../lib/format.ts";
 import { useResource } from "../lib/useResource.ts";
@@ -114,11 +114,16 @@ export function ModelDetailPage() {
       <section aria-labelledby="runs-heading">
         <div className="section-header">
           <h2 id="runs-heading">Recent runs</h2>
-          {runs.status !== "loading" && (
-            <button type="button" onClick={runs.reload}>
-              Refresh
-            </button>
-          )}
+          <span className="section-actions">
+            <Link to={`/models/${encodeURIComponent(model.data.id)}/runs`}>
+              Run history and trends
+            </Link>
+            {runs.status !== "loading" && (
+              <button type="button" onClick={runs.reload}>
+                Refresh
+              </button>
+            )}
+          </span>
         </div>
         {runs.status === "loading" && <Loading what="runs" />}
         {runs.status === "error" && (
@@ -280,85 +285,7 @@ function RecentRuns({ runs }: { runs: Page<Run> }) {
           ? `The ${String(runs.items.length)} most recent of ${formatCount(runs.totalItems)} runs.`
           : `${formatCount(runs.totalItems)} ${runs.totalItems === 1 ? "run" : "runs"}.`}
       </p>
-      <table className="data-table">
-        <thead>
-          <tr>
-            <th scope="col">Status</th>
-            <th scope="col">Submitted</th>
-            <th scope="col">File</th>
-            <th scope="col">Rows</th>
-            <th scope="col">Drifted features</th>
-            <th scope="col">Dataset drift</th>
-            <th scope="col">Prediction drift</th>
-          </tr>
-        </thead>
-        <tbody>
-          {runs.items.map((run) => (
-            <RunRow key={run.id} run={run} />
-          ))}
-        </tbody>
-      </table>
+      <RunsTable runs={runs.items} />
     </>
   );
-}
-
-function RunRow({ run }: { run: Run }) {
-  const head = (
-    <>
-      <td>
-        <span className={`badge badge-${run.status.toLowerCase()}`}>
-          {runStatusLabel(run.status)}
-        </span>
-      </td>
-      <td>
-        <Link to={`/runs/${encodeURIComponent(run.id)}`}>
-          <time dateTime={run.createdAt}>{formatInstant(run.createdAt)}</time>
-        </Link>
-      </td>
-      <td>{run.currentDataset.originalFilename ?? <span className="muted">unnamed</span>}</td>
-    </>
-  );
-
-  if (run.status === "FAILED") {
-    return (
-      <tr>
-        {head}
-        <td colSpan={4}>{run.error?.message ?? "The run failed without a message."}</td>
-      </tr>
-    );
-  }
-  if (run.result === null) {
-    return (
-      <tr>
-        {head}
-        <td colSpan={4} className="muted">
-          In progress
-        </td>
-      </tr>
-    );
-  }
-  const { summary, rowCount } = run.result;
-  return (
-    <tr>
-      {head}
-      <td className="numeric">{formatCount(rowCount)}</td>
-      <td className="numeric">
-        {summary.n_drifted} of {summary.n_evaluated}
-      </td>
-      <td>
-        <YesNo value={summary.dataset_drift} />
-      </td>
-      <td>
-        <YesNo value={summary.prediction_drift} />
-      </td>
-    </tr>
-  );
-}
-
-/** `null` means "not determined" (no data, or no prediction column), shown as a dash. */
-function YesNo({ value }: { value: boolean | null }) {
-  if (value === null) {
-    return <span className="muted">—</span>;
-  }
-  return value ? <strong className="flag">Yes</strong> : <>No</>;
 }

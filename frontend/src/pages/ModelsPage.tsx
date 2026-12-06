@@ -11,18 +11,10 @@ import type { Model, Page } from "../api/index.ts";
 import { OptionalColumn } from "../components/OptionalColumn.tsx";
 import { Empty, ErrorPanel, Loading } from "../components/status.tsx";
 import { formatCount, formatInstant, taskTypeLabel } from "../lib/format.ts";
+import { pageFromSearch } from "../lib/paging.ts";
 import { useResource } from "../lib/useResource.ts";
 
 export const MODELS_PAGE_SIZE = 20;
-
-/** `?page=` as a 1-based page number; anything that is not a positive integer is page 1. */
-function pageFromSearch(value: string | null): number {
-  if (value === null || !/^\d+$/.test(value)) {
-    return 1;
-  }
-  const page = Number(value);
-  return page >= 1 ? page : 1;
-}
 
 export function ModelsPage() {
   const api = useApi();

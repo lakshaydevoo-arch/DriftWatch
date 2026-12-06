@@ -193,6 +193,21 @@ describe("requests", () => {
     expect(results.features.every((f) => f.drift_detected)).toBe(true);
   });
 
+  it("reads a feature's history with the feature name encoded and paging after it", async () => {
+    const paged = client("feature-history");
+    const history = await paged.api.getFeatureHistory(MODEL_ID, "age", { page: 1, size: 50 });
+    expect(only(paged.calls).url).toBe(
+      `/api/v1/models/${MODEL_ID}/feature-history?feature=age&page=1&size=50`,
+    );
+    expect(history.feature).toBe("age");
+
+    const odd = client("feature-history");
+    await odd.api.getFeatureHistory(MODEL_ID, "net income/€ & tax");
+    expect(only(odd.calls).url).toBe(
+      `/api/v1/models/${MODEL_ID}/feature-history?feature=net%20income%2F%E2%82%AC%20%26%20tax`,
+    );
+  });
+
   it("narrows per-feature drift by kind", async () => {
     const { features } = await client("run-features").api.getRunFeatures(RUN_ID);
 

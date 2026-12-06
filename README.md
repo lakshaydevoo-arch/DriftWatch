@@ -13,8 +13,8 @@ reproducible statistical methods.
 
 > **Project status: early development (v0.1 not released yet).** The
 > statistical engine (Milestone 1), the backend API (Milestone 2) and
-> prediction drift and performance monitoring (Milestone 3) are complete; the
-> dashboard (Milestone 4) is in progress. Progress: [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md)
+> prediction drift and performance monitoring (Milestone 3) and the dashboard
+> (Milestone 4) are complete; packaging (Milestone 5) is next. Progress: [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md)
 > and the [issues](https://github.com/lakshaydevoo-arch/DriftWatch/issues).
 
 ## What it does today
@@ -37,7 +37,12 @@ reproducible statistical methods.
   against the model's baseline on its reference data.
 - Keep every run with its configuration, engine version and dataset hashes.
 
-Coming next: a web dashboard and a Docker Compose setup ([roadmap](DEVELOPMENT_ROADMAP.md)).
+- Browse it all in a **web dashboard**: models and their reference schema,
+  runs with per-feature results and reference vs. current distributions, and
+  drift over time per model and per feature. Uploads, and labels and
+  performance results, are API-only for now.
+
+Coming next: a Docker Compose setup ([roadmap](DEVELOPMENT_ROADMAP.md)).
 
 ## Architecture at a glance
 

@@ -221,6 +221,14 @@ def main() -> None:
     save("problem-run-not-found", client.get("/api/v1/runs/00000000-0000-0000-0000-000000000000"))
 
     save("run-page", client.get(f"/api/v1/models/{model_id}/runs?size=20"))
+    save(
+        "feature-history",
+        client.get(f"/api/v1/models/{model_id}/feature-history?feature=age&size=20"),
+    )
+    save(
+        "feature-history-categorical",
+        client.get(f"/api/v1/models/{model_id}/feature-history?feature=region&size=20"),
+    )
     save("model-page", client.get("/api/v1/models?size=5"))
 
 

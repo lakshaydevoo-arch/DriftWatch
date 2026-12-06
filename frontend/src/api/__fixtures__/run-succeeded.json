@@ -1,11 +1,11 @@
 {
   "status": 200,
   "body": {
-    "id": "01a24c0a-aa9b-7ab8-b533-28ff04b22394",
-    "modelId": "01a24c0a-a97d-7f1e-89d8-e6fe50d2ec37",
-    "referenceId": "01a24c0a-aa84-71e7-88e8-d592e61e64f9",
+    "id": "01a24c23-9912-7bef-9bbf-b3cf6baec279",
+    "modelId": "01a24c23-9811-72c4-a0ab-82a58fb2d5e2",
+    "referenceId": "01a24c23-98fa-73f7-8969-47b006eceb87",
     "currentDataset": {
-      "id": "01a24c0a-aa9a-7ee1-8d28-fa1fd088e7b6",
+      "id": "01a24c23-9912-710a-a497-43faf86fcf86",
       "sha256": "4360d03d28c6e38802410a0d6f7fdd09920748efd1afad8992ddc082e34f6f95",
       "byteSize": 18875,
       "originalFilename": "2026-12-01.csv"
@@ -54,8 +54,8 @@
       "warnings": []
     },
     "error": null,
-    "createdAt": "2026-12-06T15:48:17.179563Z",
-    "startedAt": "2026-12-06T15:48:17.181694Z",
-    "finishedAt": "2026-12-06T15:48:17.207459Z"
+    "createdAt": "2026-12-06T16:15:31.090641Z",
+    "startedAt": "2026-12-06T16:15:31.092985Z",
+    "finishedAt": "2026-12-06T16:15:31.120232Z"
   }
 }

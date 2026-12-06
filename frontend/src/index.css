@@ -290,3 +290,42 @@ h1 .badge {
   cursor: pointer;
   font-size: 0.875rem;
 }
+
+.section-actions {
+  display: flex;
+  gap: 1rem;
+  align-items: baseline;
+}
+
+.trend-line {
+  fill: none;
+  stroke: #3b82f6;
+  stroke-width: 2;
+}
+
+.trend-threshold {
+  fill: none;
+  stroke: currentColor;
+  stroke-opacity: 0.55;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.trend-point {
+  fill: #3b82f6;
+}
+
+.trend-point-flagged {
+  fill: #d33;
+}
+
+.legend-threshold {
+  height: 0;
+  border-top: 2px dashed currentColor;
+  opacity: 0.55;
+}
+
+.legend-flagged {
+  background: #d33;
+  border-radius: 50%;
+}

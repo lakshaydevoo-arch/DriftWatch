@@ -1,0 +1,87 @@
+{
+  "status": 200,
+  "body": {
+    "modelId": "01a24c23-9811-72c4-a0ab-82a58fb2d5e2",
+    "feature": "region",
+    "items": [
+      {
+        "runId": "01a24c23-9b91-73be-8b40-5cac40fc2105",
+        "status": "FAILED",
+        "createdAt": "2026-12-06T16:15:31.729119Z",
+        "result": null
+      },
+      {
+        "runId": "01a24c23-9a73-752f-a753-98587855719c",
+        "status": "SUCCEEDED",
+        "createdAt": "2026-12-06T16:15:31.443272Z",
+        "result": {
+          "name": "region",
+          "role": "feature",
+          "drift": {
+            "kind": "categorical",
+            "method": "jensen_shannon",
+            "chi2_dof": 3,
+            "warnings": [],
+            "threshold": 0.1,
+            "js_distance": 0.02182026548820147,
+            "noise_floor": 0.058790963410181966,
+            "chi2_p_value": 0.6822629518882826,
+            "current_count": 800,
+            "chi2_statistic": 1.5000319691684436,
+            "drift_detected": false,
+            "reference_count": 2000,
+            "effective_threshold": 0.1,
+            "n_unseen_categories": 0,
+            "reference_truncated": false
+          },
+          "flags": [],
+          "status": "evaluated",
+          "logical_type": "categorical",
+          "drift_detected": false,
+          "valid_count_current": 800,
+          "invalid_rate_current": 0.0,
+          "missing_rate_current": 0.0,
+          "missing_rate_reference": 0.0
+        }
+      },
+      {
+        "runId": "01a24c23-9912-7bef-9bbf-b3cf6baec279",
+        "status": "SUCCEEDED",
+        "createdAt": "2026-12-06T16:15:31.090641Z",
+        "result": {
+          "name": "region",
+          "role": "feature",
+          "drift": {
+            "kind": "categorical",
+            "method": "jensen_shannon",
+            "chi2_dof": 3,
+            "warnings": [],
+            "threshold": 0.1,
+            "js_distance": 0.012695204441181395,
+            "noise_floor": 0.058790963410181966,
+            "chi2_p_value": 0.9155057974317541,
+            "current_count": 800,
+            "chi2_statistic": 0.5153525931230116,
+            "drift_detected": false,
+            "reference_count": 2000,
+            "effective_threshold": 0.1,
+            "n_unseen_categories": 0,
+            "reference_truncated": false
+          },
+          "flags": [],
+          "status": "evaluated",
+          "logical_type": "categorical",
+          "drift_detected": false,
+          "valid_count_current": 800,
+          "invalid_rate_current": 0.0,
+          "missing_rate_current": 0.0,
+          "missing_rate_reference": 0.0
+        }
+      }
+    ],
+    "page": 0,
+    "size": 20,
+    "totalItems": 3,
+    "totalPages": 1
+  }
+}

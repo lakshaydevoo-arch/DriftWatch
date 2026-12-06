@@ -11,11 +11,15 @@
 import { fixture } from "./fixtures.ts";
 import type {
   CategoricalDrift,
+  CategoricalDriftTrend,
   DatasetView,
   Degradation,
   DriftConfig,
   DriftSummary,
+  FeatureHistory,
+  FeatureHistoryItem,
   FeatureResult,
+  FeatureTrendResult,
   FeatureResults,
   JoinReport,
   Labels,
@@ -23,6 +27,7 @@ import type {
   Model,
   NoiseFloorConfig,
   NumericDrift,
+  NumericDriftTrend,
   Page,
   PerformanceBaseline,
   PerformanceConfig,
@@ -204,6 +209,62 @@ const CATEGORICAL_DRIFT = fields<CategoricalDrift>()(
   "reference_truncated",
   "warnings",
 );
+const FEATURE_HISTORY = fields<FeatureHistory>()(
+  "modelId",
+  "feature",
+  "items",
+  "page",
+  "size",
+  "totalItems",
+  "totalPages",
+);
+const FEATURE_HISTORY_ITEM = fields<FeatureHistoryItem>()("runId", "status", "createdAt", "result");
+const FEATURE_TREND = fields<FeatureTrendResult>()(
+  "name",
+  "logical_type",
+  "role",
+  "status",
+  "drift_detected",
+  "flags",
+  "valid_count_current",
+  "missing_rate_reference",
+  "missing_rate_current",
+  "invalid_rate_current",
+  "drift",
+);
+const NUMERIC_TREND = fields<NumericDriftTrend>()(
+  "kind",
+  "method",
+  "psi",
+  "threshold",
+  "noise_floor",
+  "effective_threshold",
+  "drift_detected",
+  "ks_statistic",
+  "ks_p_value",
+  "wasserstein_normalized",
+  "reference_count",
+  "reference_sample_size",
+  "current_count",
+  "n_bins",
+);
+const CATEGORICAL_TREND = fields<CategoricalDriftTrend>()(
+  "kind",
+  "method",
+  "js_distance",
+  "threshold",
+  "noise_floor",
+  "effective_threshold",
+  "drift_detected",
+  "chi2_statistic",
+  "chi2_p_value",
+  "chi2_dof",
+  "reference_count",
+  "current_count",
+  "n_unseen_categories",
+  "reference_truncated",
+  "warnings",
+);
 const LABELS = fields<Labels>()(
   "id",
   "runId",
@@ -338,6 +399,25 @@ describe("types match recorded backend responses", () => {
     expectFields(degradation, DEGRADATION);
     for (const comparison of list(degradation["metrics"])) {
       expectFields(comparison, COMPARISON);
+    }
+  });
+
+  it("feature history: items and trend results without distributions", () => {
+    for (const [name, drift] of [
+      ["feature-history", NUMERIC_TREND],
+      ["feature-history-categorical", CATEGORICAL_TREND],
+    ] as const) {
+      const history = body(name);
+      expectFields(history, FEATURE_HISTORY);
+      const results = list(history["items"]).flatMap((item) => {
+        expectFields(item, FEATURE_HISTORY_ITEM);
+        return item["result"] === null ? [] : [at(item, "result")];
+      });
+      expect(results.length).toBeGreaterThan(0);
+      for (const result of results) {
+        expectFields(result, FEATURE_TREND);
+        expectFields(result["drift"], drift);
+      }
     }
   });
 });

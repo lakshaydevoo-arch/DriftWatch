@@ -1,7 +1,7 @@
 {
   "status": 409,
   "body": {
-    "detail": "Model 01a24c0a-a97d-7f1e-89d8-e6fe50d2ec37 has no reference dataset; register one before starting runs",
+    "detail": "Model 01a24c23-9811-72c4-a0ab-82a58fb2d5e2 has no reference dataset; register one before starting runs",
     "status": 409,
     "title": "Reference required",
     "type": "urn:driftwatch:problem:reference-required"

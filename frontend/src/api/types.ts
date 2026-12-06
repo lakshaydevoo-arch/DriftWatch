@@ -343,6 +343,49 @@ export interface FeatureResults {
   features: FeatureResult[];
 }
 
+/** A numeric drift result as the feature history returns it: statistics only. */
+export type NumericDriftTrend = Omit<
+  NumericDrift,
+  "bin_edges" | "reference_proportions" | "current_proportions"
+>;
+
+/** A categorical drift result as the feature history returns it: statistics only. */
+export type CategoricalDriftTrend = Omit<
+  CategoricalDrift,
+  | "categories"
+  | "reference_proportions"
+  | "current_proportions"
+  | "unseen_categories"
+  | "chi2_pooled"
+>;
+
+/** A run's stored result for one feature, without the per-bin and per-category arrays. */
+export interface FeatureTrendResult extends Omit<FeatureResult, "drift"> {
+  drift: NumericDriftTrend | CategoricalDriftTrend | null;
+}
+
+export interface FeatureHistoryItem {
+  runId: Uuid;
+  status: RunStatus;
+  createdAt: Instant;
+  /** `null` when the run did not succeed or did not monitor the feature. */
+  result: FeatureTrendResult | null;
+}
+
+/**
+ * One feature across a model's runs (`GET /api/v1/models/{id}/feature-history`):
+ * the same runs, order and paging as the run history.
+ */
+export interface FeatureHistory {
+  modelId: Uuid;
+  feature: string;
+  items: FeatureHistoryItem[];
+  page: number;
+  size: number;
+  totalItems: number;
+  totalPages: number;
+}
+
 // ---------------------------------------------------------------- labels
 
 export interface Labels {

@@ -29,6 +29,9 @@ first release.
   as a table.
 - `backend`: `GET /api/v1/models/{id}/feature-history?feature=` returns one
   feature's stored results across the same page of runs as the run history.
+- `frontend`: run history page per model: input drift share and one
+  feature's drift statistic (the prediction by default) over time against
+  their thresholds, with the runs table, paged together.
 - MIT license; security policy; GitHub issue and pull request templates.
 
 - Project documentation: architecture, ML monitoring design, roadmap,

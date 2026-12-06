@@ -20,6 +20,7 @@ import { ProblemError, UnavailableError, UnexpectedResponseError, asProblem } fr
 import type {
   CreateModelRequest,
   DriftConfigInput,
+  FeatureHistory,
   FeatureResults,
   Labels,
   Model,
@@ -84,6 +85,17 @@ export interface ApiClient {
     filter?: { drifted?: boolean },
     options?: CallOptions,
   ): Promise<FeatureResults>;
+
+  /**
+   * One feature across a model's runs: page `n` covers the same runs as page
+   * `n` of `listRuns` with the same size.
+   */
+  getFeatureHistory(
+    modelId: Uuid,
+    feature: string,
+    page?: PageRequest,
+    options?: CallOptions,
+  ): Promise<FeatureHistory>;
 
   uploadLabels(
     runId: Uuid,
@@ -179,6 +191,12 @@ export function createApiClient(clientOptions: ApiClientOptions = {}): ApiClient
     getRunFeatures: (runId, filter, options) => {
       const query = filter?.drifted === undefined ? "" : `?drifted=${String(filter.drifted)}`;
       return get(`${API}/runs/${id(runId)}/features${query}`, options);
+    },
+
+    getFeatureHistory: (modelId, feature, page, options) => {
+      const paging = pageQuery(page);
+      const query = `?feature=${encodeURIComponent(feature)}${paging ? `&${paging.slice(1)}` : ""}`;
+      return get(`${API}/models/${id(modelId)}/feature-history${query}`, options);
     },
 
     uploadLabels: (runId, labels, config, options) =>

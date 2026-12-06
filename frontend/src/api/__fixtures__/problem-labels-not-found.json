@@ -1,7 +1,7 @@
 {
   "status": 404,
   "body": {
-    "detail": "Monitoring run 01a24c0a-aa9b-7ab8-b533-28ff04b22394 has no labels yet",
+    "detail": "Monitoring run 01a24c23-9912-7bef-9bbf-b3cf6baec279 has no labels yet",
     "status": 404,
     "title": "Labels not found",
     "type": "urn:driftwatch:problem:labels-not-found"
