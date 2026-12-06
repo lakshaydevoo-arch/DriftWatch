@@ -17,6 +17,11 @@ first release.
 - `frontend`: models list (paged, page in the URL) and model detail page
   (configured columns, reference schema with roles and exclusions,
   performance baseline, recent runs), with loading, empty and error states.
+- `frontend`: run detail page: status polled while a run is in progress,
+  input-feature and prediction drift shown separately, warnings, and
+  per-feature results (statistic, effective threshold, noise floor, missing
+  rates, flags) with an "only drifted" filter; failed runs show the problem
+  kind and message.
 - MIT license; security policy; GitHub issue and pull request templates.
 
 - Project documentation: architecture, ML monitoring design, roadmap,

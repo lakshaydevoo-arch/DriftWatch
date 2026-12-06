@@ -125,6 +125,11 @@ describe("model detail", () => {
     expect(clean.getByText("0 of 2")).toBeInTheDocument();
     expect(clean.getAllByText("No")).toHaveLength(2);
 
+    const runLinks = within(runs).getAllByRole("link");
+    expect(runLinks.map((link) => link.getAttribute("href"))).toEqual(
+      (fixtureBody("run-page") as Page<Run>).items.map((run) => `/runs/${run.id}`),
+    );
+
     const failed = within(rowWith(runs, "broken.csv"));
     expect(failed.getByText("Failed")).toBeInTheDocument();
     expect(failed.getByText("the current batch is missing monitored columns")).toBeInTheDocument();

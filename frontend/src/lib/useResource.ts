@@ -5,6 +5,12 @@
  * request and cancels the previous one, so a slow answer for an old page can
  * never replace the answer for the current one. Requests are also cancelled
  * when the component unmounts.
+ *
+ * With `poll`, the data is loaded again every `intervalMs` for as long as
+ * `poll.while(data)` holds (e.g. while a run is in progress). The last data
+ * stays on screen between polls; a failed poll stops polling and shows the
+ * error, and `reload` starts again. `poll` must be stable too (a module-level
+ * constant).
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -22,28 +28,45 @@ interface Answer<T> {
   settled: Settled<T>;
 }
 
-export function useResource<T>(load: (signal: AbortSignal) => Promise<T>): Resource<T> {
+export interface Poll<T> {
+  while: (data: T) => boolean;
+  intervalMs: number;
+}
+
+export function useResource<T>(
+  load: (signal: AbortSignal) => Promise<T>,
+  poll?: Poll<T>,
+): Resource<T> {
   const [attempt, setAttempt] = useState(0);
   const [answer, setAnswer] = useState<Answer<T> | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
-    load(controller.signal).then(
-      (data) => {
-        if (!controller.signal.aborted) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const fetchOnce = () => {
+      load(controller.signal).then(
+        (data) => {
+          if (controller.signal.aborted) {
+            return;
+          }
           setAnswer({ load, attempt, settled: { ok: true, data } });
-        }
-      },
-      (error: unknown) => {
-        if (!controller.signal.aborted) {
-          setAnswer({ load, attempt, settled: { ok: false, error } });
-        }
-      },
-    );
+          if (poll?.while(data)) {
+            timer = setTimeout(fetchOnce, poll.intervalMs);
+          }
+        },
+        (error: unknown) => {
+          if (!controller.signal.aborted) {
+            setAnswer({ load, attempt, settled: { ok: false, error } });
+          }
+        },
+      );
+    };
+    fetchOnce();
     return () => {
       controller.abort();
+      clearTimeout(timer);
     };
-  }, [load, attempt]);
+  }, [load, attempt, poll]);
 
   const reload = useCallback(() => {
     setAttempt((n) => n + 1);

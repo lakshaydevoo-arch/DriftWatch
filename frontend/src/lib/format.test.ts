@@ -1,6 +1,6 @@
 import { ProblemError, UnavailableError, UnexpectedResponseError } from "../api/index.ts";
 import { describeError } from "./describeError.ts";
-import { formatBytes, formatMetric, formatShare, humanize } from "./format.ts";
+import { formatBytes, formatDuration, formatMetric, formatShare, humanize } from "./format.ts";
 
 describe("format", () => {
   it.each([
@@ -16,6 +16,15 @@ describe("format", () => {
   it("shows undefined metrics as a dash", () => {
     expect(formatMetric(null)).toBe("—");
     expect(formatMetric(0.7301069)).toBe("0.730");
+  });
+
+  it.each([
+    ["2026-12-05T18:18:46.796Z", "2026-12-05T18:18:46.829Z", "33 ms"],
+    ["2026-12-05T18:18:46.000Z", "2026-12-05T18:18:58.400Z", "12.4 s"],
+    ["2026-12-05T18:18:00.000Z", "2026-12-05T18:21:05.000Z", "3 min 5 s"],
+    ["2026-12-05T18:18:01.000Z", "2026-12-05T18:18:00.000Z", "0 ms"],
+  ])("formatDuration(%s, %s) = %s", (from, to, text) => {
+    expect(formatDuration(from, to)).toBe(text);
   });
 
   it("formats shares and identifiers", () => {

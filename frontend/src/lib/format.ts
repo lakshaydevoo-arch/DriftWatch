@@ -1,6 +1,12 @@
 /** Display text for API values. Pure functions, so pages stay simple. */
 
-import type { ExclusionReason, LogicalType, RunStatus, TaskType } from "../api/index.ts";
+import type {
+  ExclusionReason,
+  LogicalType,
+  QualityFlag,
+  RunStatus,
+  TaskType,
+} from "../api/index.ts";
 
 const TASK_TYPES: Record<TaskType, string> = {
   BINARY_CLASSIFICATION: "Binary classification",
@@ -88,4 +94,28 @@ export function formatMetric(value: number | null): string {
 /** A share in [0, 1] as a percentage: `0.25` -> `25%`. */
 export function formatShare(value: number): string {
   return `${String(Math.round(value * 1000) / 10)}%`;
+}
+
+const FLAGS: Record<QualityFlag, string> = {
+  schema_violation: "Invalid values",
+  missing_rate_change: "Missing rate changed",
+  constant_in_reference: "Constant in reference",
+  unseen_categories: "Unseen categories",
+};
+
+export function flagLabel(flag: QualityFlag): string {
+  return FLAGS[flag];
+}
+
+/** How long between two instants: `850 ms`, `12.4 s`, `3 min 5 s`. */
+export function formatDuration(from: string, to: string): string {
+  const ms = Math.max(0, new Date(to).getTime() - new Date(from).getTime());
+  if (ms < 1000) {
+    return `${String(ms)} ms`;
+  }
+  if (ms < 60_000) {
+    return `${(ms / 1000).toFixed(1)} s`;
+  }
+  const seconds = Math.round(ms / 1000);
+  return `${String(Math.floor(seconds / 60))} min ${String(seconds % 60)} s`;
 }

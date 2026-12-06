@@ -8,6 +8,7 @@ import { Link, Route, Routes } from "react-router";
 import { Empty } from "./components/status.tsx";
 import { ModelDetailPage } from "./pages/ModelDetailPage.tsx";
 import { ModelsPage } from "./pages/ModelsPage.tsx";
+import { RunPage } from "./pages/RunPage.tsx";
 
 export function App() {
   return (
@@ -22,6 +23,7 @@ export function App() {
         <Routes>
           <Route path="/" element={<ModelsPage />} />
           <Route path="/models/:modelId" element={<ModelDetailPage />} />
+          <Route path="/runs/:runId" element={<RunPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>

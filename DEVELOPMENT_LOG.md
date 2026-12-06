@@ -7,6 +7,98 @@ following session's commit (or read with `git log`).
 
 ---
 
+## 2026-12-06 — Milestone 4.4: run detail — closes #7
+
+**Feature implemented**
+
+- `/runs/:runId`: the run's file, status, timing, rows and engine version,
+  with a breadcrumb to its model (by name, or "Model" if the model cannot be
+  loaded).
+- Status is polled every 2 s while the run is `PENDING` or `RUNNING`; the
+  page says it updates by itself and switches to the results when the run
+  finishes. A failed poll stops polling and shows the error with a retry.
+- Summary: two cards, input features (dataset drift, "n of m evaluated
+  features drifted", the dataset-drift share from the run's config, counts of
+  features with too little data or quality flags) and prediction (prediction
+  drift, or why it is not determined). Batch issues and engine warnings below.
+- Per-feature results from `/runs/{id}/features`: the prediction in its own
+  table, input features in another; per column the type, result (drifted, no
+  drift, or too little data with the valid count), statistic (PSI or
+  Jensen–Shannon distance) and value, effective threshold (marked when the
+  noise floor raised it), noise floor, missing rate reference → current, and
+  flags (invalid values with their rate, missing-rate change, constant in
+  reference, unseen categories with the count and names, categorical
+  warnings). "Only drifted" filters on the backend and is kept in the URL
+  (`?drifted=true`).
+- Failed runs: the problem kind (e.g. `schema-mismatch`), the message and,
+  when the details are validation issues, the list of them. No feature
+  request is made.
+- Unknown or malformed run ids show "no run with this id".
+- The model page's recent runs now link to their run pages.
+- `useResource` takes an optional `poll` (`while`, `intervalMs`); the last data
+  stays on screen between polls.
+
+**Why this design**
+
+- Polling extends the existing hook (about 15 lines) instead of bringing in a
+  data-fetching library: one page polls one resource, and the hook's
+  stale-answer and abort guarantees carry over.
+- Prediction drift is kept out of the input-feature table and counts, as the
+  engine does (`dataset_drift` covers inputs only).
+- The table shows the effective threshold next to the noise floor, so a "no
+  drift" on a small batch can be read correctly: the bar was raised.
+- The filter uses the backend's `drifted` parameter rather than filtering in
+  the browser, so the counts shown ("2 of 3 drifted") are the backend's.
+
+**Trade-offs and failure cases**
+
+- Polling runs only while the page is open, and every 2 s regardless of how
+  long the run has been going; fine for one viewer of one run.
+- "Unseen categories" lists the names the engine reported, which it caps
+  (`max_reported_unseen`); a "…" marks more.
+
+**Files changed**
+
+- `frontend/src/`: new `pages/RunPage.tsx`, `pages/FeatureResultsSection.tsx`,
+  `pages/RunPage.test.tsx`; `App.tsx` (route), `pages/ModelDetailPage.tsx`
+  (run links) and its test, `lib/useResource.ts` (polling) and its test,
+  `lib/format.ts` (flags, durations) and its test, `index.css`
+- Docs: `frontend/README.md`, `DEVELOPMENT_ROADMAP.md`, `CHANGELOG.md`, this
+  log
+
+**Tests executed**
+
+- `npm run format:check`, `lint`, `typecheck`: clean. `npm test`: 99 passed
+  (78 before, plus 15 run page, 2 polling, 4 duration). `npm run build`:
+  succeeded.
+- Polling is tested with fake timers: pending → running → succeeded, then no
+  further requests; a failed poll stops polling and retry resumes it; unmount
+  stops it.
+- Mutation checks (reverted, each failed a test): polling stopped at
+  `RUNNING`; the filter not sent to the backend; the prediction mixed into
+  the input table; the poll timer not cleared on unmount.
+- Live, in a browser against the real backend and engine: a drifted run
+  (values match the API), the "only drifted" filter, a 20-row batch (too
+  little data everywhere; this found the summary saying "0 of 0 evaluated
+  features drifted", now "no input feature had enough data", with a test), a
+  batch with 40% missing ages and three unseen regions (flags shown), a
+  failed run, an unknown id, and polling: a 600,000-row batch showed
+  "Running", was polled again 2 s later and switched to its results, with
+  two run requests in all. No script errors in the console.
+
+**Commit hash**
+
+- To be recorded in the next entry (see `git log`). The previous entry (4.3)
+  is `4986402`.
+
+**Remaining work**
+
+- 4.5 distribution charts (#8): first add bin edges (numeric) to the
+  per-feature API, then choose a charting library.
+- 4.6 run history / drift over time (#9).
+
+---
+
 ## 2026-12-06 — Milestone 4.3: models list and model detail — closes #6
 
 **Feature implemented**

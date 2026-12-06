@@ -92,4 +92,43 @@ describe("useResource", () => {
     unmount();
     expect(signals.at(-1)?.aborted).toBe(true);
   });
+
+  describe("polling", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const poll = { while: (n: number) => n < 3, intervalMs: 1000 };
+
+    it("loads again every interval while the condition holds, keeping the data shown", async () => {
+      vi.useFakeTimers();
+      let calls = 0;
+      const load = () => Promise.resolve(++calls);
+      const { result } = renderHook(() => useResource(load, poll));
+
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(result.current).toMatchObject({ status: "success", data: 1 });
+
+      await act(() => vi.advanceTimersByTimeAsync(999));
+      expect(calls).toBe(1);
+      await act(() => vi.advanceTimersByTimeAsync(1));
+      expect(result.current).toMatchObject({ status: "success", data: 2 });
+
+      await act(() => vi.advanceTimersByTimeAsync(5000));
+      expect(result.current).toMatchObject({ status: "success", data: 3 });
+      expect(calls).toBe(3);
+    });
+
+    it("stops polling when the component unmounts", async () => {
+      vi.useFakeTimers();
+      let calls = 0;
+      const load = () => Promise.resolve(++calls * 0);
+      const { unmount } = renderHook(() => useResource(load, poll));
+
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      unmount();
+      await act(() => vi.advanceTimersByTimeAsync(5000));
+      expect(calls).toBe(1);
+    });
+  });
 });

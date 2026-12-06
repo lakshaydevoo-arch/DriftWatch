@@ -1,7 +1,8 @@
 # frontend — monitoring dashboard
 
 **Status:** scaffold (4.1), typed API client (4.2), models list and model
-detail pages (4.3). Run detail, charts and run history arrive with 4.4–4.6.
+detail (4.3), run detail (4.4). Distribution charts and run history arrive
+with 4.5–4.6.
 
 React + TypeScript single-page app that talks only to the
 [backend](../backend/) REST API. It will show registered models, monitoring
@@ -41,19 +42,21 @@ serves the built files and forwards `/api` to the backend on one origin. See
 
 ## Pages
 
-| URL                  | Page                                                                                                                                                                                  |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/` (`?page=2`, ...) | Models list, 20 per page. The page number is in the URL (counted from 1), so pages can be bookmarked                                                                                  |
-| `/models/{id}`       | Model detail: configured columns; the current reference (file, rows, inferred type, role and monitoring status of each column, issues, performance baseline); the 10 most recent runs |
-| anything else        | Not-found page                                                                                                                                                                        |
+| URL                            | Page                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/` (`?page=2`, ...)           | Models list, 20 per page. The page number is in the URL (counted from 1), so pages can be bookmarked                                                                                                                                                                                                                                                                                                          |
+| `/models/{id}`                 | Model detail: configured columns; the current reference (file, rows, inferred type, role and monitoring status of each column, issues, performance baseline); the 10 most recent runs                                                                                                                                                                                                                         |
+| `/runs/{id}` (`?drifted=true`) | Run detail: status (polled every 2 s while pending or running), summary with input-feature drift and prediction drift side by side, batch issues and engine warnings, and per-feature results (statistic, effective threshold, noise floor, missing rates, flags) with the prediction in its own table. "Only drifted" is kept in the URL. A failed run shows the problem kind, message and validation issues |
+| anything else                  | Not-found page                                                                                                                                                                                                                                                                                                                                                                                                |
 
 Every page has loading, empty and error states. Errors say what failed and
 offer a retry; an unreachable backend is reported as such. A model without
 reference data, or without runs, is a normal state with a hint, not an error.
 On the model page the model, the reference and the runs load in parallel and
 fail independently. A malformed or unknown model id shows "no model with this
-id". Models and data are created through the API for now; the dashboard only
-reads.
+id", and the same for runs. Runs on the model page link to
+their run page. Models and data are created through the API for now; the
+dashboard only reads.
 
 Routes use the browser's history (`react-router`), so a server that serves the
 built app must answer unknown paths with `index.html`. Vite's dev server and
@@ -143,7 +146,7 @@ frontend/
     ├── api/              typed backend client, fixtures (4.2); ApiProvider/useApi
     ├── pages/            one component per route, with its tests
     ├── components/       loading, empty and error states; shared bits
-    ├── lib/              useResource (data loading), display formatting
+    ├── lib/              useResource (data loading, polling), display formatting
     └── test/             test setup; renderApp (the app against a fake backend)
 ```
 
@@ -165,5 +168,5 @@ of one), so they also check which requests a page makes.
 
 A charting library is chosen in 4.5. Data loading is a small hook
 (`lib/useResource.ts`) rather than a data-fetching library: pages only read,
-with no shared cache needed yet. 4.4 (polling a running run) is the point to
-revisit that.
+and nothing is shared between them. The hook also polls (the run page uses it
+while a run is in progress), keeping the last data on screen between polls.

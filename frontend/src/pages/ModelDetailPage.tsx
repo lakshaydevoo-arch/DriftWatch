@@ -311,7 +311,9 @@ function RunRow({ run }: { run: Run }) {
         </span>
       </td>
       <td>
-        <time dateTime={run.createdAt}>{formatInstant(run.createdAt)}</time>
+        <Link to={`/runs/${encodeURIComponent(run.id)}`}>
+          <time dateTime={run.createdAt}>{formatInstant(run.createdAt)}</time>
+        </Link>
       </td>
       <td>{run.currentDataset.originalFilename ?? <span className="muted">unnamed</span>}</td>
     </>
