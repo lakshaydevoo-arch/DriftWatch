@@ -84,6 +84,59 @@ class RunQueries {
     return new RunPage(items, page, size, total == null ? 0 : total);
   }
 
+  /** One run's entry in a feature's history; {@code feature} is JSON text or {@code null}. */
+  public record FeatureHistoryRow(
+      UUID runId, RunStatus status, Instant createdAt, String feature) {}
+
+  /** A page of a feature's history, aligned with {@link #history}. */
+  public record FeatureHistoryPage(
+      List<FeatureHistoryRow> items, int page, int size, long totalItems) {}
+
+  /**
+   * One feature across a model's runs: the same runs, order and paging as {@link #history}, each
+   * with that feature's stored result, or {@code null} when the run has none (not SUCCEEDED, or the
+   * feature was not monitored in it). The per-bin and per-category arrays are dropped in SQL; a
+   * trend needs the statistics, and the distributions stay available per run.
+   *
+   * @throws io.driftwatch.backend.model.ModelNotFoundException if the model does not exist
+   */
+  @Transactional(readOnly = true)
+  public FeatureHistoryPage featureHistory(UUID modelId, String feature, int page, int size) {
+    models.get(modelId);
+    Long total =
+        jdbc.queryForObject(
+            "SELECT count(*) FROM monitoring_run WHERE model_id = ?", Long.class, modelId);
+    List<FeatureHistoryRow> items =
+        jdbc.query(
+            """
+            SELECT r.id, r.status, r.created_at,
+                   (SELECT (f #- '{drift,reference_proportions}'
+                              #- '{drift,current_proportions}'
+                              #- '{drift,bin_edges}'
+                              #- '{drift,categories}'
+                              #- '{drift,unseen_categories}'
+                              #- '{drift,chi2_pooled}')::text
+                      FROM jsonb_array_elements(r.result -> 'features') AS f
+                     WHERE f ->> 'name' = ?
+                     LIMIT 1) AS feature
+              FROM monitoring_run r
+             WHERE r.model_id = ?
+             ORDER BY r.created_at DESC, r.id DESC
+             LIMIT ? OFFSET ?
+            """,
+            (rs, i) ->
+                new FeatureHistoryRow(
+                    rs.getObject("id", UUID.class),
+                    RunStatus.valueOf(rs.getString("status")),
+                    instant(rs, "created_at"),
+                    rs.getString("feature")),
+            feature,
+            modelId,
+            size,
+            (long) page * size);
+    return new FeatureHistoryPage(items, page, size, total == null ? 0 : total);
+  }
+
   /**
    * The per-feature results of a run ({@code null} unless it SUCCEEDED).
    *

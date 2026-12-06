@@ -87,7 +87,9 @@ Depends on: Milestone 1 API contracts (1.8).
 - ✅ 4.3 Models list and model detail page ([#6](https://github.com/lakshaydevoo-arch/DriftWatch/issues/6))
 - ✅ 4.4 Run detail: per-feature results table, drift flags, warnings ([#7](https://github.com/lakshaydevoo-arch/DriftWatch/issues/7))
 - ✅ 4.5 Distribution comparison charts (reference vs. current histograms) ([#8](https://github.com/lakshaydevoo-arch/DriftWatch/issues/8))
-- ⏳ 4.6 Run history / drift over time ([#9](https://github.com/lakshaydevoo-arch/DriftWatch/issues/9))
+- 🔄 4.6 Run history / drift over time ([#9](https://github.com/lakshaydevoo-arch/DriftWatch/issues/9))
+  - ✅ 4.6a Backend: per-feature history aligned with the run history
+  - ⏳ 4.6b Dashboard: run history page with drift and feature trends
 
 ## Milestone 5 — Packaging and delivery ⏳
 

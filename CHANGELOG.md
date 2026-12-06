@@ -27,6 +27,8 @@ first release.
 - `frontend`: reference vs. current distribution chart per feature on the run
   page (quantile bins or categories, new categories marked), with the values
   as a table.
+- `backend`: `GET /api/v1/models/{id}/feature-history?feature=` returns one
+  feature's stored results across the same page of runs as the run history.
 - MIT license; security policy; GitHub issue and pull request templates.
 
 - Project documentation: architecture, ML monitoring design, roadmap,
@@ -120,3 +122,8 @@ first release.
   than `degradation_tolerance` (default 5% relative).
 - `backend`: each labels upload stores and returns the degradation result
   (Flyway V7), and references show their `performanceBaseline`.
+
+### Fixed
+
+- `backend`: a missing required query parameter is now an `invalid-parameter`
+  problem like other parameter errors, instead of Spring's untyped default.

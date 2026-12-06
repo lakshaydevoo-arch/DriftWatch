@@ -57,9 +57,15 @@ class RunResultsApiTest {
                    "dataset_drift": true},
        "features": [
          {"name": "age", "logical_type": "numeric", "status": "evaluated",
-          "drift_detected": true, "flags": [], "drift": {"kind": "numeric", "psi": 0.41}},
+          "drift_detected": true, "flags": [],
+          "drift": {"kind": "numeric", "psi": 0.41, "effective_threshold": 0.2,
+                    "bin_edges": [40.0], "reference_proportions": [0.5, 0.5],
+                    "current_proportions": [0.1, 0.9]}},
          {"name": "region", "logical_type": "categorical", "status": "evaluated",
-          "drift_detected": false, "flags": [], "drift": {"kind": "categorical"}},
+          "drift_detected": false, "flags": [],
+          "drift": {"kind": "categorical", "js_distance": 0.05, "categories": ["n", "s"],
+                    "reference_proportions": [0.5, 0.5], "current_proportions": [0.5, 0.5],
+                    "unseen_categories": [], "chi2_pooled": []}},
          {"name": "income", "logical_type": "numeric", "status": "evaluated",
           "drift_detected": true, "flags": ["missing_rate_change"], "drift": null}],
        "issues": [], "warnings": []}
@@ -307,6 +313,137 @@ class RunResultsApiTest {
       assertThat(json.readTree(response.body()).get("type").asString())
           .isEqualTo(PROBLEM + "invalid-parameter");
     }
+  }
+
+  // --- feature history
+
+  private UUID failedRun() throws Exception {
+    doThrow(new AnalyticsUnavailableException("down", null))
+        .when(analytics)
+        .drift(any(), any(), anyString(), any());
+    UUID id = finishedRun();
+    doAnswer(invocation -> new DriftResult(json.readTree(RESPONSE)))
+        .when(analytics)
+        .drift(any(), any(), anyString(), any());
+    return id;
+  }
+
+  private String featureHistory(String feature, String query) {
+    return "/api/v1/models/"
+        + modelId
+        + "/feature-history?feature="
+        + java.net.URLEncoder.encode(feature, java.nio.charset.StandardCharsets.UTF_8)
+        + query;
+  }
+
+  @Test
+  void featureHistoryFollowsTheRunHistoryPageForPage() throws Exception {
+    finishedRun();
+    failedRun();
+    finishedRun();
+
+    for (String query : List.of("&size=2", "&size=2&page=1", "")) {
+      JsonNode runs = ok("/api/v1/models/" + modelId + "/runs?" + query.replaceFirst("^&", ""));
+      JsonNode history = ok(featureHistory("age", query));
+
+      List<String> historyIds = new ArrayList<>();
+      history.get("items").forEach(item -> historyIds.add(item.get("runId").asString()));
+      assertThat(historyIds).as(query).isEqualTo(ids(runs));
+      for (String field : List.of("page", "size", "totalItems", "totalPages")) {
+        assertThat(history.get(field)).as(field).isEqualTo(runs.get(field));
+      }
+    }
+  }
+
+  @Test
+  void featureHistoryItemsCarryTheStoredResultWithoutDistributions() throws Exception {
+    UUID run = finishedRun();
+
+    JsonNode body = ok(featureHistory("age", ""));
+    JsonNode item = body.get("items").get(0);
+
+    assertThat(body.get("modelId").asString()).isEqualTo(modelId.toString());
+    assertThat(body.get("feature").asString()).isEqualTo("age");
+    assertThat(item.get("runId").asString()).isEqualTo(run.toString());
+    assertThat(item.get("status").asString()).isEqualTo("SUCCEEDED");
+    assertThat(item.get("createdAt").asString())
+        .isEqualTo(ok("/api/v1/runs/" + run).get("createdAt").asString());
+    JsonNode result = item.get("result");
+    assertThat(result.get("drift_detected").asBoolean()).isTrue();
+    assertThat(result.get("drift").get("psi").asDouble()).isEqualTo(0.41);
+    assertThat(result.get("drift").get("effective_threshold").asDouble()).isEqualTo(0.2);
+    for (String array : List.of("bin_edges", "reference_proportions", "current_proportions")) {
+      assertThat(result.get("drift").has(array)).as(array).isFalse();
+    }
+    JsonNode region = ok(featureHistory("region", "")).get("items").get(0).get("result");
+    assertThat(region.get("drift").get("js_distance").asDouble()).isEqualTo(0.05);
+    assertThat(region.get("drift").properties().stream().map(java.util.Map.Entry::getKey))
+        .doesNotContain(
+            "categories",
+            "reference_proportions",
+            "current_proportions",
+            "unseen_categories",
+            "chi2_pooled");
+  }
+
+  @Test
+  void featureHistoryKeepsAFeatureWithoutDriftStatistics() throws Exception {
+    finishedRun();
+
+    JsonNode result = ok(featureHistory("income", "")).get("items").get(0).get("result");
+
+    assertThat(result.get("drift").isNull()).isTrue();
+    assertThat(result.get("flags").get(0).asString()).isEqualTo("missing_rate_change");
+  }
+
+  @Test
+  void runsWithoutTheFeatureHaveANullResult() throws Exception {
+    failedRun();
+    finishedRun();
+
+    JsonNode items = ok(featureHistory("age", "")).get("items");
+    assertThat(items.get(0).get("result").isNull()).isFalse();
+    assertThat(items.get(1).get("status").asString()).isEqualTo("FAILED");
+    assertThat(items.get(1).get("result").isNull()).isTrue();
+
+    JsonNode unknown = ok(featureHistory("not a/column", ""));
+    assertThat(unknown.get("feature").asString()).isEqualTo("not a/column");
+    assertThat(unknown.get("items")).hasSize(2);
+    unknown.get("items").forEach(item -> assertThat(item.get("result").isNull()).isTrue());
+  }
+
+  @Test
+  void featureHistoryNeedsAFeatureAndValidPaging() throws Exception {
+    String base = "/api/v1/models/" + modelId + "/feature-history";
+    for (String query :
+        List.of(
+            "",
+            "?feature=",
+            "?feature=%20",
+            "?feature=age&size=101",
+            "?feature=age&page=-1",
+            "?feature=" + "x".repeat(1001))) {
+      HttpResponse<String> response = get(base + query);
+
+      assertThat(response.statusCode()).as(query).isEqualTo(400);
+      JsonNode problem = json.readTree(response.body());
+      assertThat(problem.path("type").asString())
+          .as(query + " " + response.body())
+          .isEqualTo(PROBLEM + "invalid-parameter");
+      assertThat(problem.get("errors").get(0).get("field").asString())
+          .as(query)
+          .isIn("feature", "size", "page");
+    }
+  }
+
+  @Test
+  void featureHistoryOfAnUnknownModelIs404() throws Exception {
+    HttpResponse<String> response =
+        get("/api/v1/models/" + UUID.randomUUID() + "/feature-history?feature=age");
+
+    assertThat(response.statusCode()).isEqualTo(404);
+    assertThat(json.readTree(response.body()).get("type").asString())
+        .isEqualTo(PROBLEM + "model-not-found");
   }
 
   private static List<String> ids(JsonNode page) {

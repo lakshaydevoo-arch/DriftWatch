@@ -2,6 +2,8 @@ package io.driftwatch.backend.run;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -30,12 +32,15 @@ import tools.jackson.databind.node.ArrayNode;
  *       FAILED}.
  *   <li>{@code GET /api/v1/runs/{runId}/features}: per-feature results of a successful run.
  *   <li>{@code GET /api/v1/models/{modelId}/runs}: a model's run history, newest first.
+ *   <li>{@code GET /api/v1/models/{modelId}/feature-history?feature=}: one feature across that
+ *       history, page for page.
  * </ul>
  */
 @RestController
 class RunController {
 
   static final int MAX_PAGE_SIZE = 100;
+  static final int MAX_FEATURE_NAME = 1000;
 
   private final RunService service;
   private final RunQueries queries;
@@ -89,6 +94,22 @@ class RunController {
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(MAX_PAGE_SIZE) int size) {
     return RunPageResponse.of(queries.history(modelId, page, size), json);
+  }
+
+  /**
+   * One feature across a model's runs, aligned with {@link #history} (same runs, order and paging),
+   * so a page of runs and a page of a feature's trend describe the same runs.
+   */
+  @GetMapping(
+      path = "/api/v1/models/{modelId}/feature-history",
+      produces = MediaType.APPLICATION_JSON_VALUE)
+  FeatureHistoryResponse featureHistory(
+      @PathVariable UUID modelId,
+      @RequestParam @NotBlank @Size(max = MAX_FEATURE_NAME) String feature,
+      @RequestParam(defaultValue = "0") @Min(0) int page,
+      @RequestParam(defaultValue = "20") @Min(1) @Max(MAX_PAGE_SIZE) int size) {
+    return FeatureHistoryResponse.of(
+        modelId, feature, queries.featureHistory(modelId, feature, page, size), json);
   }
 
   /**

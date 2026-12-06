@@ -247,6 +247,7 @@ reference profile on a background worker (package `run`).
 | `GET` | `/api/v1/runs/{runId}` | `200` run | `400` (malformed id), `404` (`run-not-found`) |
 | `GET` | `/api/v1/runs/{runId}/features?drifted=` | `200` per-feature results | `400`, `404`, `409` (`run-not-succeeded`) |
 | `GET` | `/api/v1/models/{id}/runs?page=0&size=20` | `200` page of runs, newest first | `400` (page < 0, size not 1–100), `404` |
+| `GET` | `/api/v1/models/{id}/feature-history?feature=age&page=0&size=20` | `200` one feature across the same page of runs | `400` (`feature` missing, blank or over 1,000 characters; paging as above), `404` |
 
 ```bash
 curl -i -F current=@today.csv localhost:8080/api/v1/models/$MODEL_ID/runs
@@ -320,6 +321,30 @@ the same view as `GET /api/v1/runs/{runId}`. These reads are SQL against the
 `JSONB` result: PostgreSQL drops the feature list (`result - 'features'`) for
 run views and extracts only it (`result -> 'features'`) for the features
 endpoint, so a history page never loads every feature of every run.
+
+**Feature history** (`GET /api/v1/models/{id}/feature-history?feature=age`):
+one feature across the model's runs, for trend charts. It pages through
+exactly the same runs, in the same order, as the run history (runs of every
+status), so page *n* of both describe the same runs:
+
+```json
+{"modelId": "...", "feature": "age",
+ "items": [{"runId": "...", "status": "SUCCEEDED", "createdAt": "...",
+            "result": {"name": "age", "status": "evaluated", "drift_detected": true,
+                       "flags": [], "missing_rate_current": 0.0,
+                       "drift": {"kind": "numeric", "psi": 0.917,
+                                 "effective_threshold": 0.2, "noise_floor": 0.038, ...}}},
+           {"runId": "...", "status": "FAILED", "createdAt": "...", "result": null}],
+ "page": 0, "size": 20, "totalItems": 2, "totalPages": 1}
+```
+
+`result` is the feature's stored per-feature result without its per-bin and
+per-category arrays (`bin_edges`, both `*_proportions`, `categories`,
+`unseen_categories`, `chi2_pooled`): a trend needs the statistics, and the
+distributions stay available per run. It is `null` when the run did not
+succeed or did not monitor the feature; a name no run has gives a page of
+`null` results, not an error. The feature is a query parameter, so names
+with `/` or spaces work.
 
 **Errors specific to these endpoints**
 

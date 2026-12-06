@@ -31,6 +31,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
@@ -128,6 +129,22 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                 ProblemTypes.MALFORMED_REQUEST_BODY,
                 "Malformed request body",
                 describeUnreadable(ex)));
+  }
+
+  @Override
+  protected ResponseEntity<Object> handleMissingServletRequestParameter(
+      MissingServletRequestParameterException ex,
+      HttpHeaders headers,
+      HttpStatusCode status,
+      WebRequest request) {
+    ProblemDetail problem =
+        problem(
+            HttpStatus.BAD_REQUEST,
+            ProblemTypes.INVALID_PARAMETER,
+            "Invalid parameter",
+            "Required parameter '" + ex.getParameterName() + "' is missing.");
+    problem.setProperty("errors", List.of(new FieldProblem(ex.getParameterName(), "is required")));
+    return ResponseEntity.badRequest().body(problem);
   }
 
   @ExceptionHandler(MethodArgumentTypeMismatchException.class)
