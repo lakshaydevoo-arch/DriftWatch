@@ -1,17 +1,40 @@
 /**
- * Application shell. Pages (models, model detail, run detail) are added in
- * tasks 4.3–4.6; until then the shell only shows where they will appear.
+ * Application shell and routes. The router itself is supplied by the caller
+ * (`BrowserRouter` in `main.tsx`, `MemoryRouter` in tests), and so is the API
+ * client (`ApiProvider`).
  */
+
+import { Link, Route, Routes } from "react-router";
+import { Empty } from "./components/status.tsx";
+import { ModelDetailPage } from "./pages/ModelDetailPage.tsx";
+import { ModelsPage } from "./pages/ModelsPage.tsx";
+
 export function App() {
   return (
     <div className="app">
       <header className="app-header">
-        <span className="app-title">DriftWatch</span>
+        <Link to="/" className="app-title">
+          DriftWatch
+        </Link>
         <span className="app-subtitle">ML monitoring</span>
       </header>
       <main className="app-main">
-        <p>No pages yet. The models list arrives with task 4.3.</p>
+        <Routes>
+          <Route path="/" element={<ModelsPage />} />
+          <Route path="/models/:modelId" element={<ModelDetailPage />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
       </main>
     </div>
+  );
+}
+
+function NotFound() {
+  return (
+    <Empty title="This page does not exist.">
+      <p>
+        <Link to="/">Go to the models list</Link>
+      </p>
+    </Empty>
   );
 }

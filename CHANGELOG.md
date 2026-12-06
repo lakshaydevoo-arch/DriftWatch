@@ -14,6 +14,9 @@ first release.
 - `frontend`: typed API client for every backend endpoint, with errors as
   typed problems (`ProblemError`, `UnavailableError`,
   `UnexpectedResponseError`), tested against recorded real responses.
+- `frontend`: models list (paged, page in the URL) and model detail page
+  (configured columns, reference schema with roles and exclusions,
+  performance baseline, recent runs), with loading, empty and error states.
 - MIT license; security policy; GitHub issue and pull request templates.
 
 - Project documentation: architecture, ML monitoring design, roadmap,

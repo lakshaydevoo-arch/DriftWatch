@@ -1,7 +1,7 @@
 # frontend — monitoring dashboard
 
-**Status:** scaffold (4.1) and typed API client (4.2). Pages arrive with tasks
-4.3–4.6.
+**Status:** scaffold (4.1), typed API client (4.2), models list and model
+detail pages (4.3). Run detail, charts and run history arrive with 4.4–4.6.
 
 React + TypeScript single-page app that talks only to the
 [backend](../backend/) REST API. It will show registered models, monitoring
@@ -38,6 +38,26 @@ relative URLs (`/api/v1/models`), never a hard-coded host.
 In the Docker Compose setup (Milestone 5) the same rule holds: a reverse proxy
 serves the built files and forwards `/api` to the backend on one origin. See
 [ARCHITECTURE.md](../ARCHITECTURE.md#10-key-decisions), decision D9.
+
+## Pages
+
+| URL                  | Page                                                                                                                                                                                  |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/` (`?page=2`, ...) | Models list, 20 per page. The page number is in the URL (counted from 1), so pages can be bookmarked                                                                                  |
+| `/models/{id}`       | Model detail: configured columns; the current reference (file, rows, inferred type, role and monitoring status of each column, issues, performance baseline); the 10 most recent runs |
+| anything else        | Not-found page                                                                                                                                                                        |
+
+Every page has loading, empty and error states. Errors say what failed and
+offer a retry; an unreachable backend is reported as such. A model without
+reference data, or without runs, is a normal state with a hint, not an error.
+On the model page the model, the reference and the runs load in parallel and
+fail independently. A malformed or unknown model id shows "no model with this
+id". Models and data are created through the API for now; the dashboard only
+reads.
+
+Routes use the browser's history (`react-router`), so a server that serves the
+built app must answer unknown paths with `index.html`. Vite's dev server and
+`vite preview` already do; the Compose reverse proxy (Milestone 5) must too.
 
 ## API client
 
@@ -117,25 +137,33 @@ frontend/
 ├── eslint.config.js
 ├── tsconfig*.json        app code (src/) and tool config files
 └── src/
-    ├── main.tsx          mounts <App/>
-    ├── App.tsx           application shell
+    ├── main.tsx          mounts <App/> with the router and the API client
+    ├── App.tsx           application shell and routes
     ├── index.css
-    ├── api/              typed backend client, fixtures (4.2)
-    └── test/setup.ts     jest-dom matchers, cleanup after each test
+    ├── api/              typed backend client, fixtures (4.2); ApiProvider/useApi
+    ├── pages/            one component per route, with its tests
+    ├── components/       loading, empty and error states; shared bits
+    ├── lib/              useResource (data loading), display formatting
+    └── test/             test setup; renderApp (the app against a fake backend)
 ```
 
-Planned: `src/pages/` and `src/components/` (4.3–4.6).
+Page tests render the whole app at a URL with `renderApp()`, against a fake
+backend that answers each request URL with a recorded fixture (or a variant
+of one), so they also check which requests a page makes.
 
 ## Dependencies
 
 | Package                                                                           | Purpose                                                                    |
 | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | react, react-dom                                                                  | UI                                                                         |
+| react-router                                                                      | URLs for pages (declarative mode: `<Routes>`, links, URL parameters)       |
 | typescript (6.0)                                                                  | Static typing. 7.0 is not used yet: `typescript-eslint` supports up to 6.0 |
 | vite, @vitejs/plugin-react                                                        | Dev server and build                                                       |
 | vitest, jsdom, @testing-library/*                                                 | Unit and component tests                                                   |
 | eslint, typescript-eslint, eslint-plugin-react-hooks, eslint-plugin-react-refresh | Linting                                                                    |
 | prettier                                                                          | Formatting                                                                 |
 
-Routing (react-router) is added with the first pages (4.3); a charting library
-is chosen in 4.5.
+A charting library is chosen in 4.5. Data loading is a small hook
+(`lib/useResource.ts`) rather than a data-fetching library: pages only read,
+with no shared cache needed yet. 4.4 (polling a running run) is the point to
+revisit that.

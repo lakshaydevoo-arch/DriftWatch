@@ -1,6 +1,9 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { BrowserRouter } from "react-router";
 import { App } from "./App.tsx";
+import { ApiProvider } from "./api/ApiProvider.tsx";
+import { createApiClient } from "./api/index.ts";
 import "./index.css";
 
 const root = document.getElementById("root");
@@ -10,6 +13,10 @@ if (!root) {
 
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <ApiProvider client={createApiClient()}>
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </ApiProvider>
   </StrictMode>,
 );

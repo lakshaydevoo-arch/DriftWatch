@@ -7,6 +7,101 @@ following session's commit (or read with `git log`).
 
 ---
 
+## 2026-12-06 — Milestone 4.3: models list and model detail — closes #6
+
+**Feature implemented**
+
+- Routing with `react-router` (declarative mode): `/` models list,
+  `/models/:modelId` model detail, a not-found page for anything else. The
+  header title links home.
+- Models list: 20 per page, page number in the URL (`?page=2`, counted from
+  1; anything that is not a positive integer is page 1), Previous/Next links,
+  name, task, configured columns and creation time per model; "no models
+  yet" and "no page N" states.
+- Model detail: configured columns; the current reference (file, size, rows,
+  registration time, engine version; each column's inferred type, role and
+  whether it is monitored, with the exclusion reason in words; validation
+  issues; performance baseline metrics, or why there is none); the 10 most
+  recent runs (status, file, rows, drifted features "n of m", dataset and
+  prediction drift, the error message of failed runs, "in progress" for
+  pending ones) with a Refresh button.
+- `lib/useResource.ts`: loads data for a page, with loading/success/error
+  states and retry; aborts the request when its inputs change or the page
+  unmounts, and never shows a late answer to an earlier request.
+- `ApiProvider`/`useApi()`: one client for the app, a fake-backed one in tests.
+- Shared loading, empty and error components; `describeError` turns each
+  `ApiError` kind into a message (unavailable backend, the backend's own
+  problem title and detail, unreadable response).
+
+**Why this design**
+
+- A URL per page (react-router) rather than in-memory view state: models and
+  pages can be bookmarked and linked, and the back button works. This adds
+  one runtime dependency.
+- A small hook instead of a data-fetching library (TanStack Query, SWR): the
+  pages only read, and nothing is shared between them yet. 4.4 needs polling
+  for running runs; that is the point to revisit it.
+- On the model page the model, reference and runs load in parallel and fail
+  independently, so a failed runs list does not hide the reference.
+- "No reference yet" (`reference-not-found`) is a normal state of a new model,
+  not an error. A malformed id (`invalid-parameter`) is shown like an unknown
+  one: the user cannot fix it by retrying.
+- Read-only: models, references and runs are still created through the API.
+  The issue asks for the list and detail only; forms are not in scope.
+- Runs are not linked yet: the run page arrives with 4.4, and a link to
+  nothing would be worse than none.
+
+**Trade-offs and failure cases**
+
+- History routing means the server must answer unknown paths with
+  `index.html` (Vite does; the Compose proxy must too, noted in D9).
+- Runs in progress do not update by themselves; Refresh reloads them.
+- Times are shown in the viewer's locale and time zone; the exact instant is
+  in each `<time datetime>`.
+
+**Files changed**
+
+- `frontend/src/`: `App.tsx`, `main.tsx`, `index.css`, `App.test.tsx`;
+  new `api/ApiProvider.tsx`, `api/apiContext.ts`, `pages/` (two pages and
+  their tests), `components/` (`status.tsx`, `OptionalColumn.tsx`),
+  `lib/` (`useResource.ts`, `format.ts`, `describeError.ts` and tests),
+  `test/renderApp.tsx`
+- `frontend/package.json`, `package-lock.json`: `react-router`
+- Docs: `frontend/README.md` (pages, layout, dependencies),
+  `ARCHITECTURE.md` (D9 note), `DEVELOPMENT_ROADMAP.md`, `CHANGELOG.md`, this
+  log
+
+**Tests executed**
+
+- `npm run format:check`, `lint`, `typecheck`: clean. `npm test`: 78 passed
+  (the 41 from 4.2, plus 13 model detail, 11 models list, 4 `useResource`, 8
+  formatting and errors, 1 app). `npm run build`: succeeded.
+- Page tests render the whole app against a fake backend serving the
+  recorded fixtures, and check the requests each page makes.
+- Mutation checks (reverted, each failed a test): the exclusion wording
+  changed; `reference-not-found` no longer treated as "no reference"; the
+  stale-answer guards in `useResource` removed.
+- Live, in a browser through the Vite proxy against the real backend and
+  engine, seeded with the recorder's data (written to a scratch folder, not
+  the fixtures): the list, a model with reference and runs (drifted,
+  undrifted, failed), a model without reference or runs, an unknown id, a
+  malformed id (this found that it showed an error with a useless retry;
+  fixed and tested), an unknown URL, and the "backend unavailable" state with
+  the backend stopped. No script errors in the console.
+
+**Commit hash**
+
+- To be recorded in the next entry (see `git log`). The previous entry (4.2)
+  is `9375830`.
+
+**Remaining work**
+
+- 4.4 run detail (#7): per-feature table, flags, warnings; link runs to it
+  from the model page; decide on polling for running runs.
+- 4.5 (#8) still needs bin edges in the per-feature API first; 4.6 (#9).
+
+---
+
 ## 2026-12-05 — Milestone 4.2: typed API client — closes #5
 
 **Feature implemented**

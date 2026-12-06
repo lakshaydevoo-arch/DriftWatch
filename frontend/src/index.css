@@ -34,3 +34,141 @@ body {
 .app-main {
   padding: 1.5rem;
 }
+
+a {
+  color: inherit;
+}
+
+.app-title {
+  text-decoration: none;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-size: 1.5rem;
+}
+
+h2 {
+  margin: 2rem 0 0.75rem;
+  font-size: 1.125rem;
+}
+
+h3 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1rem;
+}
+
+.muted {
+  opacity: 0.65;
+}
+
+.breadcrumb {
+  margin: 0 0 0.25rem;
+  font-size: 0.875rem;
+}
+
+.section-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.data-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.875rem;
+}
+
+.data-table-compact {
+  width: auto;
+}
+
+.data-table th,
+.data-table td {
+  padding: 0.375rem 0.75rem;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  text-align: left;
+  vertical-align: top;
+}
+
+.data-table th {
+  font-weight: 600;
+}
+
+.data-table .numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0 0 1rem;
+  font-size: 0.875rem;
+}
+
+.facts dt {
+  opacity: 0.7;
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.pager {
+  display: flex;
+  gap: 1rem;
+  align-items: baseline;
+  margin-top: 1rem;
+  font-size: 0.875rem;
+}
+
+.state {
+  padding: 1rem;
+  border-radius: 0.375rem;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+
+.state p {
+  margin: 0.25rem 0;
+}
+
+.state-title {
+  font-weight: 600;
+}
+
+.state-error {
+  border-left: 3px solid #d33;
+}
+
+.issues {
+  padding-left: 1.25rem;
+  font-size: 0.875rem;
+}
+
+.issue-error {
+  color: #d33;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.badge-succeeded {
+  background: color-mix(in srgb, #2a8 25%, transparent);
+}
+
+.badge-failed {
+  background: color-mix(in srgb, #d33 25%, transparent);
+}
+
+.flag {
+  color: #d33;
+}
