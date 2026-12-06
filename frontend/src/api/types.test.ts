@@ -178,6 +178,7 @@ const NUMERIC_DRIFT = fields<NumericDrift>()(
   "reference_sample_size",
   "current_count",
   "n_bins",
+  "bin_edges",
   "reference_proportions",
   "current_proportions",
 );

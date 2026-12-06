@@ -7,6 +7,94 @@ following session's commit (or read with `git log`).
 
 ---
 
+## 2026-12-06 — Milestone 4.5: distribution charts — closes #8
+
+**Feature implemented**
+
+- Engine (`drift/models.py`, `drift/numeric.py`): `NumericDriftResult` has
+  `bin_edges`, the reference profile's interior quantile edges (`n_bins - 1`,
+  at most 99). A validator checks the edge and proportion counts against
+  `n_bins`. The backend stores and returns engine results unchanged, so it
+  needed no change.
+- Dashboard: a "Chart" button on each evaluated feature of the run page opens
+  a grouped bar chart of the reference vs. current share of rows per bucket,
+  with a legend and the values as a table under it.
+  - Numeric: one bar pair per reference quantile bin, labelled from the edges
+    (`≤ 24.94`, `24.94 – 29.72`, …, `> 55.26`). Runs recorded before the edges
+    existed get numbered bins and a note.
+  - Categorical: one bar pair per category; the engine's "other categories"
+    bucket is named; categories not in the reference are marked. More than
+    30 categories: the 29 largest are kept in order and the rest combined.
+- `lib/distribution.ts`: the bucket logic, as pure functions.
+- The API fixtures were re-recorded (they now contain `bin_edges`), and the
+  tests read ids, names and times from the recordings instead of repeating
+  them, so the next re-recording does not break them.
+
+**Why this design**
+
+- The issue expected per-bin current counts to be missing. They are not: the
+  results already had both proportions per bin and the category labels. Only
+  the numeric edges were missing, and those are fixed per reference, so
+  returning them with each result is the smallest change and keeps each
+  result self-describing (no join with the stored profile at read time).
+- Bars of equal width per bin, not a value-axis histogram: the chart shows
+  exactly what PSI compared. Quantile bins have unequal widths and open outer
+  bins, so a value axis would need invented bounds for the outer bins.
+- Plain SVG, no charting library: the charts are grouped bars and nothing
+  else; a library would add a dependency for a few dozen lines.
+- Charts open on request: a run may have many features, and most readers
+  look at the drifted ones.
+
+**Trade-offs and failure cases**
+
+- Older stored runs have no edges; their bins are numbered (tested, but not
+  seen live: the live database was fresh).
+- The engine's categorical arrays are not bounded by the number of unseen
+  categories. The chart caps what it draws, but the stored payload does not:
+  opened as #20.
+
+**Files changed**
+
+- `analytics/`: `drift/models.py`, `drift/numeric.py`,
+  `tests/drift/test_numeric.py`, `README.md`
+- `frontend/src/`: new `lib/distribution.ts` (+ test),
+  `components/DistributionChart.tsx`; `pages/FeatureResultsSection.tsx`,
+  `api/types.ts`, `api/types.test.ts`, `index.css`; tests now read ids from
+  fixtures (`api/client.test.ts`, `pages/*.test.tsx`); `api/__fixtures__/`
+  re-recorded
+- Docs: `frontend/README.md`, `DEVELOPMENT_ROADMAP.md` (also #20),
+  `CHANGELOG.md`, this log
+
+**Tests executed**
+
+- Engine: `ruff check`, `ruff format`, `mypy`: clean; `pytest`: 429 passed
+  (2 new: inconsistent edges or proportions are rejected; edges equal the
+  profile's).
+- Backend contract tests against the changed engine
+  (`-Dtest='*EngineContractTest'`): 21 passed.
+- Dashboard: `format:check`, `lint`, `typecheck`: clean; `npm test`: 115
+  passed (99 before, plus 12 bucket logic, 4 chart on the run page);
+  `npm run build`: succeeded.
+- Mutation checks (reverted, each failed a test): the last bin labelled with
+  the wrong edge; new categories not marked; the 30-bar cap removed; charts
+  always open.
+- Live, in a browser against the real backend and engine: the drifted run's
+  `age` chart (flat 10% reference bars, current mass in the top bins, labels
+  from the recorded edges) and a batch with three new regions (marked with
+  `*`, reference mass moved). No console errors.
+
+**Commit hash**
+
+- Two commits: the engine change, then the dashboard (this entry). The
+  previous entry (4.4) is `5112faa`.
+
+**Remaining work**
+
+- 4.6 run history / drift over time (#9). #20 (engine payload bound) when
+  convenient.
+
+---
+
 ## 2026-12-06 — Milestone 4.4: run detail — closes #7
 
 **Feature implemented**

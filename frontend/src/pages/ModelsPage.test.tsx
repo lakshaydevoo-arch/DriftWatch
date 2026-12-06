@@ -4,7 +4,9 @@ import type { Model, Page } from "../api/index.ts";
 import { fixtureBody, renderApp } from "../test/renderApp.tsx";
 
 const FIRST_PAGE = "/api/v1/models?page=0&size=20";
-const MODEL_ID = "01a2476e-14f7-7fef-a29f-c608e9ea4e05";
+// From the recordings, so re-recording does not break the tests.
+const RECORDED_MODEL = fixtureBody("model") as Model;
+const MODEL_ID = RECORDED_MODEL.id;
 
 /** A page of `count` models built from the recorded one. */
 function modelPage(page: number, count: number, totalItems: number): Page<Model> {
@@ -28,7 +30,7 @@ describe("models list", () => {
 
     expect(screen.getByRole("status")).toHaveTextContent("Loading models");
 
-    const link = await screen.findByRole("link", { name: "credit-risk-1796494726" });
+    const link = await screen.findByRole("link", { name: RECORDED_MODEL.name });
     expect(link).toHaveAttribute("href", `/models/${MODEL_ID}`);
     const row = link.closest("tr");
     expect(row).not.toBeNull();
@@ -37,7 +39,7 @@ describe("models list", () => {
     expect(cells.getByText("score")).toBeInTheDocument();
     expect(cells.getByText("defaulted")).toBeInTheDocument();
     expect(cells.getByText("application")).toBeInTheDocument();
-    expect(row?.querySelector("time")).toHaveAttribute("dateTime", "2026-12-05T18:18:46.386823Z");
+    expect(row?.querySelector("time")).toHaveAttribute("dateTime", RECORDED_MODEL.createdAt);
     expect(screen.getByRole("navigation", { name: "Pages of models" })).toHaveTextContent(
       "Page 1 of 1 · 1 model",
     );
@@ -87,7 +89,7 @@ describe("models list", () => {
   it.each(["abc", "0", "-1", "1.5"])("treats ?page=%s as the first page", async (value) => {
     const backend = renderApp(`/?page=${value}`, { [FIRST_PAGE]: "model-page" });
 
-    await screen.findByRole("link", { name: "credit-risk-1796494726" });
+    await screen.findByRole("link", { name: RECORDED_MODEL.name });
     expect(backend.requests).toEqual([FIRST_PAGE]);
   });
 
@@ -111,7 +113,7 @@ describe("models list", () => {
     backend.answer(FIRST_PAGE, "model-page");
     await user.click(within(alert).getByRole("button", { name: "Try again" }));
 
-    expect(await screen.findByRole("link", { name: "credit-risk-1796494726" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: RECORDED_MODEL.name })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 

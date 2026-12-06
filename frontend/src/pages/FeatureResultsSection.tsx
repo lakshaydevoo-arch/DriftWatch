@@ -5,11 +5,13 @@
  * by the backend.
  */
 
-import { useCallback } from "react";
+import { useCallback, useId, useState } from "react";
 import { useSearchParams } from "react-router";
 import { useApi } from "../api/apiContext.ts";
 import type { FeatureResult, FeatureResults } from "../api/index.ts";
+import { DistributionChart } from "../components/DistributionChart.tsx";
 import { Empty, ErrorPanel, Loading } from "../components/status.tsx";
+import { categoricalBuckets, hasBinEdges, numericBuckets } from "../lib/distribution.ts";
 import { flagLabel, formatMetric, formatShare, logicalTypeLabel } from "../lib/format.ts";
 import { useResource } from "../lib/useResource.ts";
 
@@ -106,6 +108,9 @@ function FeatureTable({ caption, features }: { caption: string; features: Featur
           </th>
           <th scope="col">Missing (reference → current)</th>
           <th scope="col">Flags</th>
+          <th scope="col">
+            <span className="visually-hidden">Distribution</span>
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -126,50 +131,93 @@ function FeatureRow({ feature }: { feature: FeatureResult }) {
         ? { name: "PSI", value: drift.psi }
         : { name: "Jensen–Shannon distance", value: drift.js_distance };
   const raised = drift !== null && drift.effective_threshold > drift.threshold;
+  const [open, setOpen] = useState(false);
+  const chartId = useId();
 
   return (
-    <tr>
-      <th scope="row">
-        <code>{feature.name}</code>
-      </th>
-      <td>{logicalTypeLabel(feature.logical_type)}</td>
-      <td>
-        {feature.status === "insufficient_data" ? (
-          <span className="muted">
-            Too little data ({feature.valid_count_current} valid values)
-          </span>
-        ) : feature.drift_detected ? (
-          <strong className="flag">Drifted</strong>
-        ) : (
-          "No drift"
-        )}
-      </td>
-      <td>{statistic?.name ?? <span className="muted">—</span>}</td>
-      <td className="numeric">{statistic ? formatMetric(statistic.value) : "—"}</td>
-      <td className="numeric">
-        {drift === null ? (
-          "—"
-        ) : (
-          <>
-            {formatMetric(drift.effective_threshold)}
-            {raised && (
-              <span className="muted" title={`Configured: ${formatMetric(drift.threshold)}`}>
-                {" "}
-                (raised from {formatMetric(drift.threshold)})
-              </span>
+    <>
+      <tr>
+        <th scope="row">
+          <code>{feature.name}</code>
+        </th>
+        <td>{logicalTypeLabel(feature.logical_type)}</td>
+        <td>
+          {feature.status === "insufficient_data" ? (
+            <span className="muted">
+              Too little data ({feature.valid_count_current} valid values)
+            </span>
+          ) : feature.drift_detected ? (
+            <strong className="flag">Drifted</strong>
+          ) : (
+            "No drift"
+          )}
+        </td>
+        <td>{statistic?.name ?? <span className="muted">—</span>}</td>
+        <td className="numeric">{statistic ? formatMetric(statistic.value) : "—"}</td>
+        <td className="numeric">
+          {drift === null ? (
+            "—"
+          ) : (
+            <>
+              {formatMetric(drift.effective_threshold)}
+              {raised && (
+                <span className="muted" title={`Configured: ${formatMetric(drift.threshold)}`}>
+                  {" "}
+                  (raised from {formatMetric(drift.threshold)})
+                </span>
+              )}
+            </>
+          )}
+        </td>
+        <td className="numeric">{drift === null ? "—" : formatMetric(drift.noise_floor)}</td>
+        <td>
+          {formatShare(feature.missing_rate_reference)} →{" "}
+          {feature.missing_rate_current === null ? "—" : formatShare(feature.missing_rate_current)}
+        </td>
+        <td>
+          <Flags feature={feature} />
+        </td>
+        <td>
+          {drift !== null && (
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls={chartId}
+              aria-label={`${open ? "Hide" : "Show"} the distribution of ${feature.name}`}
+              onClick={() => {
+                setOpen(!open);
+              }}
+            >
+              {open ? "Hide chart" : "Chart"}
+            </button>
+          )}
+        </td>
+      </tr>
+      {drift !== null && open && (
+        <tr id={chartId} className="chart-row">
+          <td colSpan={10}>
+            {drift.kind === "numeric" ? (
+              <>
+                <DistributionChart
+                  title={`${feature.name}: share of rows per reference quantile bin`}
+                  buckets={numericBuckets(drift)}
+                />
+                {!hasBinEdges(drift) && (
+                  <p className="muted chart-note">
+                    This run was checked before bin ranges were recorded, so bins are numbered.
+                  </p>
+                )}
+              </>
+            ) : (
+              <DistributionChart
+                title={`${feature.name}: share of rows per category`}
+                buckets={categoricalBuckets(drift)}
+              />
             )}
-          </>
-        )}
-      </td>
-      <td className="numeric">{drift === null ? "—" : formatMetric(drift.noise_floor)}</td>
-      <td>
-        {formatShare(feature.missing_rate_reference)} →{" "}
-        {feature.missing_rate_current === null ? "—" : formatShare(feature.missing_rate_current)}
-      </td>
-      <td>
-        <Flags feature={feature} />
-      </td>
-    </tr>
+          </td>
+        </tr>
+      )}
+    </>
   );
 }
 

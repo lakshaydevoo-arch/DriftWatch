@@ -153,7 +153,14 @@ export interface NumericDrift {
   reference_sample_size: number;
   current_count: number;
   n_bins: number;
-  /** One per reference quantile bin; the bin edges are in the stored profile. */
+  /**
+   * The reference's interior quantile edges, `n_bins - 1` of them; bins are
+   * right-closed: (-inf, e0], (e0, e1], ..., (e_last, inf). Absent in runs
+   * made before the engine returned them (task 4.5): the backend returns
+   * stored results unchanged.
+   */
+  bin_edges?: number[];
+  /** One per bin. */
   reference_proportions: number[];
   current_proportions: number[];
 }

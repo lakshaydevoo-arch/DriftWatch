@@ -1,12 +1,23 @@
 import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { CategoricalDrift, FeatureResult, FeatureResults, Run } from "../api/index.ts";
+import type {
+  CategoricalDrift,
+  FeatureResult,
+  FeatureResults,
+  Model,
+  NumericDrift,
+  Run,
+} from "../api/index.ts";
+import { formatDuration, formatShare } from "../lib/format.ts";
 import { fixtureBody, json, renderApp, type Answer } from "../test/renderApp.tsx";
 import { RUN_POLL_INTERVAL_MS } from "./RunPage.tsx";
 
-const RUN_ID = "01a2476e-168a-75ce-975e-920c306071ea";
-const FAILED_ID = "01a2476e-18e8-7e49-ab84-142a1ce838d5";
-const MODEL_ID = "01a2476e-14f7-7fef-a29f-c608e9ea4e05";
+// Ids, names and times come from the recordings, so re-recording does not break the tests.
+const SUCCEEDED = fixtureBody("run-succeeded") as Run;
+const RUN_ID = SUCCEEDED.id;
+const FAILED_ID = (fixtureBody("run-failed") as Run).id;
+const MODEL_ID = SUCCEEDED.modelId;
+const MODEL_NAME = (fixtureBody("model") as Model).name;
 const RUN = `/api/v1/runs/${RUN_ID}`;
 const FEATURES = `${RUN}/features`;
 const DRIFTED = `${FEATURES}?drifted=true`;
@@ -59,12 +70,14 @@ describe("run page", () => {
     expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
       "Run of 2026-12-01.csv Succeeded",
     );
-    expect(await screen.findByRole("link", { name: "credit-risk-1796494726" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: MODEL_NAME })).toHaveAttribute(
       "href",
       `/models/${MODEL_ID}`,
     );
     expect(screen.getByText("800")).toBeInTheDocument();
-    expect(screen.getByText("33 ms")).toBeInTheDocument();
+    expect(
+      screen.getByText(formatDuration(SUCCEEDED.startedAt ?? "", SUCCEEDED.finishedAt ?? "")),
+    ).toBeInTheDocument();
 
     const inputs = card("Input features");
     expect(inputs).toHaveTextContent("Dataset drift");
@@ -226,6 +239,89 @@ describe("run page", () => {
     expect(inputs).not.toHaveTextContent("0 of 0");
   });
 
+  it("opens a numeric feature's chart with the bins PSI compared", async () => {
+    const user = userEvent.setup();
+    show();
+    await screen.findByRole("table", { name: "Input features" });
+    const age = feature(features(), "age").drift as NumericDrift;
+    const edges = age.bin_edges ?? [];
+    expect(edges).toHaveLength(age.n_bins - 1);
+
+    const toggle = screen.getByRole("button", { name: "Show the distribution of age" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await user.click(toggle);
+
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const chart = screen.getByRole("figure", {
+      name: "age: share of rows per reference quantile bin",
+    });
+    expect(within(chart).getByRole("img")).toBeInTheDocument();
+    expect(chart.querySelectorAll("rect.bar-reference")).toHaveLength(age.n_bins);
+    expect(chart.querySelectorAll("rect.bar-current")).toHaveLength(age.n_bins);
+
+    const values = within(chart).getAllByRole("row").slice(1);
+    expect(values).toHaveLength(age.n_bins);
+    const first = edges[0] ?? 0;
+    const last = edges.at(-1) ?? 0;
+    const format = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 4 });
+    expect(values[0]).toHaveTextContent(`≤ ${format.format(first)}`);
+    expect(values.at(-1)).toHaveTextContent(`> ${format.format(last)}`);
+    expect(values.at(-1)).toHaveTextContent(formatShare(age.current_proportions.at(-1) ?? 0));
+    expect(screen.queryByText(/bins are numbered/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Hide the distribution of age" }));
+    expect(screen.queryByRole("figure")).not.toBeInTheDocument();
+  });
+
+  it("opens a categorical feature's chart with one bar pair per category", async () => {
+    const user = userEvent.setup();
+    const results = features();
+    const region = feature(results, "region");
+    const drift = region.drift as CategoricalDrift;
+    drift.categories = [...drift.categories, "central"];
+    drift.reference_proportions = [...drift.reference_proportions, 0];
+    drift.current_proportions = [...drift.current_proportions, 0.05];
+    show({ [FEATURES]: { status: 200, body: results } });
+    await screen.findByRole("table", { name: "Input features" });
+
+    await user.click(screen.getByRole("button", { name: "Show the distribution of region" }));
+
+    const chart = screen.getByRole("figure", { name: "region: share of rows per category" });
+    expect(chart.querySelectorAll("rect.bar-current")).toHaveLength(drift.categories.length);
+    expect(within(chart).getByRole("rowheader", { name: /^central/ })).toHaveTextContent(
+      "central (new)",
+    );
+    expect(within(chart).getByText("* Not in the reference data.")).toBeInTheDocument();
+  });
+
+  it("numbers the bins of a run recorded before bin ranges existed", async () => {
+    const user = userEvent.setup();
+    const results = features();
+    delete (feature(results, "age").drift as NumericDrift).bin_edges;
+    show({ [FEATURES]: { status: 200, body: results } });
+    await screen.findByRole("table", { name: "Input features" });
+
+    await user.click(screen.getByRole("button", { name: "Show the distribution of age" }));
+
+    const chart = screen.getByRole("figure");
+    expect(within(chart).getByRole("rowheader", { name: "Bin 1" })).toBeInTheDocument();
+    expect(screen.getByText(/bins are numbered/)).toBeInTheDocument();
+  });
+
+  it("offers no chart for a feature with too little data", async () => {
+    const results = features();
+    Object.assign(feature(results, "age"), { status: "insufficient_data", drift: null });
+    show({ [FEATURES]: { status: 200, body: results } });
+    await screen.findByRole("table", { name: "Input features" });
+
+    expect(
+      screen.queryByRole("button", { name: "Show the distribution of age" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Show the distribution of region" }),
+    ).toBeInTheDocument();
+  });
+
   it("shows a failed run's problem kind, message and issues, and no features", async () => {
     const failed = `/api/v1/runs/${FAILED_ID}`;
     const backend = renderApp(`/runs/${FAILED_ID}`, { [failed]: "run-failed", [MODEL]: "model" });
@@ -246,7 +342,7 @@ describe("run page", () => {
     const running: Run = {
       ...pending,
       status: "RUNNING",
-      startedAt: "2026-12-05T18:18:46.796400Z",
+      startedAt: SUCCEEDED.startedAt,
     };
     const answers = [pending, running, fixtureBody("run-succeeded") as Run];
     const backend = show({

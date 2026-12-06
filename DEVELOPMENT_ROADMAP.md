@@ -86,7 +86,7 @@ Depends on: Milestone 1 API contracts (1.8).
 - ✅ 4.2 Typed API client for backend contracts ([#5](https://github.com/lakshaydevoo-arch/DriftWatch/issues/5))
 - ✅ 4.3 Models list and model detail page ([#6](https://github.com/lakshaydevoo-arch/DriftWatch/issues/6))
 - ✅ 4.4 Run detail: per-feature results table, drift flags, warnings ([#7](https://github.com/lakshaydevoo-arch/DriftWatch/issues/7))
-- ⏳ 4.5 Distribution comparison charts (reference vs. current histograms) ([#8](https://github.com/lakshaydevoo-arch/DriftWatch/issues/8))
+- ✅ 4.5 Distribution comparison charts (reference vs. current histograms) ([#8](https://github.com/lakshaydevoo-arch/DriftWatch/issues/8))
 - ⏳ 4.6 Run history / drift over time ([#9](https://github.com/lakshaydevoo-arch/DriftWatch/issues/9))
 
 ## Milestone 5 — Packaging and delivery ⏳
@@ -114,6 +114,7 @@ Items here are not commitments; each will be justified before it is built.
 - Model columns cannot be changed after creation ([#15](https://github.com/lakshaydevoo-arch/DriftWatch/issues/15))
 - Workflows not yet checked with actionlint/zizmor ([#17](https://github.com/lakshaydevoo-arch/DriftWatch/issues/17))
 - Unreferenced files in the dataset store are never cleaned up ([#18](https://github.com/lakshaydevoo-arch/DriftWatch/issues/18))
+- Categorical drift results grow with the number of unseen categories ([#20](https://github.com/lakshaydevoo-arch/DriftWatch/issues/20))
 
 Every task and limitation has a GitHub issue; commits that finish one say
 `Closes #N`.

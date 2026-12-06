@@ -75,8 +75,9 @@ async function problemFrom(promise: Promise<unknown>): Promise<ProblemError> {
   return error as ProblemError;
 }
 
-const MODEL_ID = "01a2476e-14f7-7fef-a29f-c608e9ea4e05";
-const RUN_ID = "01a2476e-168a-75ce-975e-920c306071ea";
+// Ids come from the recordings, so re-recording does not break the tests.
+const MODEL_ID = (fixture("model").body as { id: string }).id;
+const RUN_ID = (fixture("run-succeeded").body as { id: string }).id;
 
 describe("requests", () => {
   it("lists models with paging parameters, relative to the same origin", async () => {

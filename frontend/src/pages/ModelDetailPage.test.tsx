@@ -1,9 +1,11 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Page, Reference, Run } from "../api/index.ts";
+import type { Model, Page, Reference, Run } from "../api/index.ts";
 import { fixtureBody, renderApp, type Answer } from "../test/renderApp.tsx";
 
-const MODEL_ID = "01a2476e-14f7-7fef-a29f-c608e9ea4e05";
+// From the recordings, so re-recording does not break the tests.
+const RECORDED_MODEL = fixtureBody("model") as Model;
+const MODEL_ID = RECORDED_MODEL.id;
 const MODEL = `/api/v1/models/${MODEL_ID}`;
 const REFERENCE = `${MODEL}/reference`;
 const RUNS = `${MODEL}/runs?page=0&size=10`;
@@ -35,7 +37,7 @@ describe("model detail", () => {
     const backend = show();
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "credit-risk-1796494726" }),
+      await screen.findByRole("heading", { level: 1, name: RECORDED_MODEL.name }),
     ).toBeInTheDocument();
     expect(screen.getByText("Binary classification")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Models" })).toHaveAttribute("href", "/");

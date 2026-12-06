@@ -22,6 +22,11 @@ first release.
   per-feature results (statistic, effective threshold, noise floor, missing
   rates, flags) with an "only drifted" filter; failed runs show the problem
   kind and message.
+- `analytics`: numeric drift results include the reference profile's
+  `bin_edges`, so the compared bins can be labelled.
+- `frontend`: reference vs. current distribution chart per feature on the run
+  page (quantile bins or categories, new categories marked), with the values
+  as a table.
 - MIT license; security policy; GitHub issue and pull request templates.
 
 - Project documentation: architecture, ML monitoring design, roadmap,

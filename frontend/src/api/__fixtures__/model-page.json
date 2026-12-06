@@ -3,13 +3,13 @@
   "body": {
     "items": [
       {
-        "id": "01a2476e-14f7-7fef-a29f-c608e9ea4e05",
-        "name": "credit-risk-1796494726",
+        "id": "01a24c0a-a97d-7f1e-89d8-e6fe50d2ec37",
+        "name": "credit-risk-1796572096",
         "taskType": "BINARY_CLASSIFICATION",
         "targetColumn": "defaulted",
         "predictionColumn": "score",
         "recordIdColumn": "application",
-        "createdAt": "2026-12-05T18:18:46.386823Z"
+        "createdAt": "2026-12-06T15:48:16.891629Z"
       }
     ],
     "page": 0,

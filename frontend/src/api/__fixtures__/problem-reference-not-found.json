@@ -1,7 +1,7 @@
 {
   "status": 404,
   "body": {
-    "detail": "Model 01a2476e-14f7-7fef-a29f-c608e9ea4e05 has no reference dataset yet",
+    "detail": "Model 01a24c0a-a97d-7f1e-89d8-e6fe50d2ec37 has no reference dataset yet",
     "status": 404,
     "title": "Reference not found",
     "type": "urn:driftwatch:problem:reference-not-found"

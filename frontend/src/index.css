@@ -217,3 +217,76 @@ h3 {
 h1 .badge {
   vertical-align: middle;
 }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.chart {
+  margin: 0.5rem 0;
+  max-width: 48rem;
+}
+
+.chart figcaption {
+  font-weight: 600;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.chart-legend {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  margin: 0.25rem 0;
+}
+
+.legend-swatch {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 2px;
+  margin-left: 0.5rem;
+}
+
+.legend-reference,
+.bar-reference {
+  background: #8c8c8c;
+  fill: #8c8c8c;
+}
+
+.legend-current,
+.bar-current {
+  background: #3b82f6;
+  fill: #3b82f6;
+}
+
+.chart-grid {
+  stroke: currentColor;
+  stroke-opacity: 0.15;
+}
+
+.chart-axis {
+  fill: currentColor;
+  font-size: 11px;
+  opacity: 0.75;
+}
+
+.chart-note {
+  font-size: 0.75rem;
+  margin: 0.25rem 0;
+}
+
+.chart-table summary {
+  cursor: pointer;
+  font-size: 0.875rem;
+}
