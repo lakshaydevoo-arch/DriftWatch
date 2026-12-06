@@ -74,6 +74,18 @@ uv pip compile pyproject.toml --extra dev --universal --python-version 3.12 \
   --no-header --annotation-style line -o requirements-dev.lock
 ```
 
+[`requirements.lock`](requirements.lock) pins only the runtime dependencies,
+with their SHA-256 hashes, for the container image (`pip install
+--require-hashes`). It is resolved with the dev lock as a constraint, so it
+has the same versions; CI checks that the two agree. Regenerate it after the
+dev lock:
+
+```bash
+uv pip compile pyproject.toml --universal --python-version 3.12 \
+  -c requirements-dev.lock --generate-hashes \
+  --no-header --annotation-style line -o requirements.lock
+```
+
 ## Run
 
 ```bash
@@ -83,6 +95,21 @@ curl localhost:8000/health
 ```
 
 Interactive API docs: <http://localhost:8000/docs>.
+
+### Container image
+
+```bash
+docker build -t driftwatch-analytics .
+docker run --rm -p 8000:8000 driftwatch-analytics
+```
+
+The [`Dockerfile`](Dockerfile) installs the hashed runtime lock and the
+package into a virtual environment in a build stage, and copies only that
+environment into a `python:3.14-slim` runtime image (base images pinned by
+digest). The engine runs as an unprivileged user (uid 10001) with no write
+access, on port 8000, and the image's health check calls `/health`. Settings
+are environment variables as above (`DRIFTWATCH_MAX_UPLOAD_BYTES`). The image
+is about 740 MB, almost all of it NumPy, pandas, SciPy and scikit-learn.
 
 ## Checks
 

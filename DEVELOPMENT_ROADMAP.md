@@ -93,7 +93,7 @@ Depends on: Milestone 1 API contracts (1.8).
 
 ## Milestone 5 — Packaging and delivery ⏳
 
-- ⏳ 5.1 Dockerfiles for each service (multi-stage, non-root) ([#10](https://github.com/lakshaydevoo-arch/DriftWatch/issues/10))
+- ✅ 5.1 Dockerfiles for each service (multi-stage, non-root) ([#10](https://github.com/lakshaydevoo-arch/DriftWatch/issues/10))
 - ⏳ 5.2 `docker-compose.yml` for local full-stack run + `.env.example` ([#11](https://github.com/lakshaydevoo-arch/DriftWatch/issues/11))
 - ⏳ 5.3 Seeded demo script that registers a model and runs drift ([#12](https://github.com/lakshaydevoo-arch/DriftWatch/issues/12))
   monitoring end to end

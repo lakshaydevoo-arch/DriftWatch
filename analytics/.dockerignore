@@ -1,0 +1,8 @@
+# Only what the image needs is sent to the build: the lock, the package
+# metadata and src/. Everything else (virtualenvs, caches, tests) stays out.
+*
+!requirements.lock
+!pyproject.toml
+!README.md
+!src/
+**/__pycache__

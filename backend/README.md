@@ -57,6 +57,32 @@ export SPRING_DATASOURCE_PASSWORD=...        # never committed
 ./mvnw spring-boot:run
 ```
 
+**As a container:**
+
+```bash
+docker build -t driftwatch-backend .
+docker run --rm -p 8080:8080 \
+  -e SPRING_DATASOURCE_URL=jdbc:postgresql://db-host:5432/driftwatch \
+  -e SPRING_DATASOURCE_PASSWORD=... \
+  -e DRIFTWATCH_ANALYTICS_BASE_URL=http://engine-host:8000 \
+  -v driftwatch-datasets:/var/lib/driftwatch/datasets \
+  driftwatch-backend
+```
+
+The [`Dockerfile`](Dockerfile) packages the jar with the Maven wrapper in a
+JDK build stage and copies it, split into Spring Boot layers (dependencies
+first, application last), into a JRE runtime image (Temurin 21, pinned by
+digest). Tests do not run in the image build: they need Docker and run in
+CI (`./mvnw verify`). In the image:
+
+| Setting | Value |
+|---------|-------|
+| User | `driftwatch`, uid 10001 (not root) |
+| Port | 8080 |
+| Dataset store | `/var/lib/driftwatch/datasets` (`DRIFTWATCH_DATASETS_STORAGE_ROOT`), a volume: mount one to keep uploads |
+| JVM memory | `JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=75` (of the container's limit); override as needed |
+| Health check | `/actuator/health/liveness` (not readiness, so a database outage does not mark the container unhealthy) |
+
 ## Database
 
 - **Flyway owns the schema** (`src/main/resources/db/migration`).

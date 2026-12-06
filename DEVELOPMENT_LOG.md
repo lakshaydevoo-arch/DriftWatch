@@ -7,6 +7,114 @@ following session's commit (or read with `git log`).
 
 ---
 
+## 2026-12-06 — Milestone 5.1: container images — closes #10
+
+**Feature implemented**
+
+- `analytics/Dockerfile`: Python 3.14 slim. The build stage installs the
+  runtime dependencies from a new hashed lock (`requirements.lock`,
+  `pip install --require-hashes --only-binary=:all:`) and the package into a
+  virtual environment; the runtime stage gets only that environment. Runs
+  `uvicorn` on 8000 as uid 10001; health check on `/health`.
+- `backend/Dockerfile`: Temurin 21 JDK build stage packaging the jar with the
+  Maven wrapper (dependencies resolved in their own cached step), extracted
+  into Spring Boot layers; Temurin 21 JRE runtime. Runs as uid 10001 on 8080;
+  the dataset store is `/var/lib/driftwatch/datasets`, a volume owned by that
+  user; health check on `/actuator/health/liveness`.
+- `frontend/Dockerfile`: Node 24 build stage (`npm ci`, `npm run build`);
+  `nginx-unprivileged` runtime (uid 101, port 8080) with
+  `docker/default.conf.template`: `index.html` for client-side routes,
+  `/api/` forwarded to `DRIFTWATCH_BACKEND_URL` (uploads streamed, 101 MB,
+  5 min timeout), hashed assets cached for a year, `index.html` never cached,
+  a strict Content-Security-Policy and other security headers, `/healthz`.
+- Every base image is pinned by digest (tag kept beside it for readers);
+  `.dockerignore` files allow-list only what each build needs.
+- `scripts/docker-smoke-test.sh`: starts the three images with PostgreSQL on
+  a private network and checks health, non-root users, the backend's database
+  and engine connections, and the dashboard's routing and headers; removes
+  everything afterwards.
+- CI: a new `images` workflow builds the three images and runs the smoke
+  test; the `analytics` workflow checks that `requirements.lock` pins the same
+  versions as `requirements-dev.lock`.
+
+**Why this design**
+
+- Multi-stage everywhere: build tools (JDK, Maven, npm, pip, compilers'
+  inputs) never reach the runtime images.
+- A separate runtime lock with hashes rather than installing from the dev
+  lock: the image gets no test or lint tools, and every downloaded file is
+  checked. It is resolved with the dev lock as a constraint, so the image runs
+  exactly the versions CI tests, and CI fails if the two drift apart.
+- The dashboard image forwards `/api/` itself instead of waiting for the
+  Compose reverse proxy (5.2): the app only calls relative URLs (decision
+  D9), so the image is only usable with something on the same origin
+  forwarding `/api`. Putting it in the image keeps one container for the
+  dashboard and makes the image testable on its own. Only `/api/` is
+  forwarded, so `/actuator` is not exposed through it.
+- The backend's health check uses liveness, not readiness, matching the
+  existing actuator design: a database outage should not make the container
+  unhealthy.
+- No registry pushes: publishing images belongs with the release (5.4).
+
+**Trade-offs and failure cases**
+
+- Tests do not run inside the image builds (the backend's need Docker); the
+  image builds package code that the per-module workflows test.
+- The engine image is about 740 MB (NumPy, pandas, SciPy, scikit-learn);
+  backend 543 MB; dashboard 82 MB.
+- nginx resolves the backend's host name at start-up and does not start if it
+  cannot; Compose (5.2) must start the backend first.
+- The analytics build stage fetches `setuptools` (build isolation) without a
+  hash, only to build the package's own wheel; it does not reach the runtime.
+- The JDK base image has no `curl` or `unzip`, which the Maven wrapper needs:
+  the first build failed with a misleading "distribution might be
+  compromised" checksum error. The build stage installs both with apt.
+
+**Files changed**
+
+- New: `analytics/Dockerfile`, `analytics/.dockerignore`,
+  `analytics/requirements.lock`, `backend/Dockerfile`,
+  `backend/.dockerignore`, `frontend/Dockerfile`, `frontend/.dockerignore`,
+  `frontend/docker/default.conf.template`, `scripts/docker-smoke-test.sh`,
+  `.github/workflows/images.yml`
+- Changed: `.github/workflows/analytics.yml` (lock check); `README.md`,
+  `analytics/README.md`, `backend/README.md`, `frontend/README.md`,
+  `ARCHITECTURE.md`, `CHANGELOG.md`, `DEVELOPMENT_ROADMAP.md`, this log
+
+**Tests executed**
+
+- All three images built locally (Docker 29.9).
+- Smoke test: all checks passed (four containers healthy; uids 10001, 10001,
+  101; readiness 200; engine reachable from the backend; index, a client-side
+  route, the API through the dashboard; `/actuator` not forwarded; CSP
+  present).
+- Smoke test mutation: a dashboard image without the `index.html` fallback
+  failed it.
+- Lock check mutation: a runtime lock with a different `numpy` version failed
+  it; the real locks pass (25 pins).
+- The backend's 21 engine contract tests against the engine container: all
+  passed.
+- End to end through the dashboard container: the fixture recorder (copied to
+  write outside the repository) ran its full flow against nginx → backend →
+  engine → PostgreSQL: 26 recordings with the expected statuses, uploads
+  stored in the dataset volume as uid 10001. In a browser, the models list
+  and a deep link to `/models/{id}/runs?feature=region` loaded with both
+  charts and no console or CSP errors.
+- No application code changed, so the module test suites were not re-run
+  locally; CI runs them on push.
+
+**Commit hash**
+
+- Recorded in the next entry. 4.6b, recorded here as promised in the
+  previous entry, is `8b472bf`.
+
+**Remaining work**
+
+- 5.2 Compose and `.env.example` (#11), 5.3 demo script (#12), 5.4 release
+  (#13). Open: #20.
+
+---
+
 ## 2026-12-06 — Milestone 4.6: run history and drift over time — closes #9
 
 Two commits: 4.6a (backend, `d8701bf`) and 4.6b (dashboard, this entry's

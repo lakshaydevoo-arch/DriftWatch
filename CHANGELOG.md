@@ -125,6 +125,13 @@ first release.
   than `degradation_tolerance` (default 5% relative).
 - `backend`: each labels upload stores and returns the degradation result
   (Flyway V7), and references show their `performanceBaseline`.
+- Container images for `analytics`, `backend` and `frontend`: multi-stage
+  builds, base images pinned by digest, non-root users, health checks. The
+  dashboard image serves the app with nginx (client-side routes, security
+  headers) and forwards `/api/` to the backend. `analytics/requirements.lock`
+  pins the runtime dependencies with hashes for the image.
+- `scripts/docker-smoke-test.sh` and an `images` CI workflow: the three images
+  are built and checked working together with PostgreSQL.
 
 ### Fixed
 

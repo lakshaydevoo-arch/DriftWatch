@@ -42,7 +42,9 @@ reproducible statistical methods.
   drift over time per model and per feature. Uploads, and labels and
   performance results, are API-only for now.
 
-Coming next: a Docker Compose setup ([roadmap](DEVELOPMENT_ROADMAP.md)).
+Each service has a container image (multi-stage, non-root, health-checked),
+built and smoke-tested together in CI. Coming next: a Docker Compose setup
+([roadmap](DEVELOPMENT_ROADMAP.md)).
 
 ## Architecture at a glance
 
@@ -62,6 +64,20 @@ Each module's README has setup, run and test instructions:
 [backend/README.md](backend/README.md) (API),
 [frontend/README.md](frontend/README.md) (dashboard). A one-command Docker Compose
 setup is planned (Milestone 5).
+
+### Container images
+
+```bash
+docker build -t driftwatch-analytics:dev analytics
+docker build -t driftwatch-backend:dev backend
+docker build -t driftwatch-frontend:dev frontend
+scripts/docker-smoke-test.sh dev
+```
+
+The smoke test starts the three images with PostgreSQL on a private network
+and checks that they work together (health, non-root users, database and
+engine connections, the dashboard's routing), then removes everything it
+started. Each module's README describes its image and settings.
 
 ## Prerequisites
 

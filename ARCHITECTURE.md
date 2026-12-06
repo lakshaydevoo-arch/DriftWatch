@@ -207,7 +207,8 @@ DriftWatch/
 ├── analytics/      Python FastAPI statistical engine (stateless)
 ├── backend/        Spring Boot API, persistence, orchestration
 ├── frontend/       React + TypeScript dashboard
-├── .github/        CI workflows (analytics.yml, backend.yml, engine-contract.yml)
+├── scripts/        docker-smoke-test.sh (the images working together)
+├── .github/        CI workflows (analytics, backend, frontend, engine-contract, images)
 ├── ARCHITECTURE.md
 ├── ML_MONITORING_DESIGN.md
 ├── DEVELOPMENT_ROADMAP.md
@@ -217,8 +218,8 @@ DriftWatch/
 └── README.md
 ```
 
-`docker-compose.yml` will be added at the root once at least two services can
-run together (Milestone 5 in the roadmap).
+Each service directory has its own `Dockerfile` (Milestone 5.1).
+`docker-compose.yml` will be added at the root in Milestone 5.2.
 
 ## 10. Key decisions
 

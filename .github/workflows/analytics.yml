@@ -54,6 +54,26 @@ jobs:
           python -m pip install --no-deps -e .
           python -m pip check
 
+      - name: Runtime lock matches the dev lock
+        # requirements.lock (the container image's dependencies, with hashes)
+        # must pin the same versions as requirements-dev.lock (what CI tests).
+        run: |
+          python - <<'PY'
+          import re, sys
+          def pins(path):
+              found = {}
+              for line in open(path):
+                  m = re.match(r"([A-Za-z0-9_.-]+)==([^\s;\\]+)", line)
+                  if m:
+                      found[m[1].lower()] = m[2]
+              return found
+          runtime, dev = pins("requirements.lock"), pins("requirements-dev.lock")
+          bad = {n: (v, dev.get(n)) for n, v in runtime.items() if dev.get(n) != v}
+          if bad or not runtime:
+              sys.exit(f"requirements.lock disagrees with requirements-dev.lock: {bad}")
+          print(f"{len(runtime)} runtime pins match the dev lock")
+          PY
+
       - name: Format
         run: ruff format --check .
 

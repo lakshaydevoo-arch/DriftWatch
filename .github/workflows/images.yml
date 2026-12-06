@@ -1,0 +1,59 @@
+# Build the three container images and check that they work together.
+#
+# Runs when any service, its Dockerfile or the smoke test changes. Images are
+# built with the Docker Engine preinstalled on the runner (BuildKit), so no
+# third-party actions are needed; nothing is pushed to a registry.
+# scripts/docker-smoke-test.sh starts them with PostgreSQL and checks health,
+# non-root users, the backend's database and engine connections, and the
+# dashboard's routing. Actions are pinned to commit SHAs (tags can be moved).
+name: images
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "analytics/**"
+      - "backend/**"
+      - "frontend/**"
+      - "scripts/docker-smoke-test.sh"
+      - ".github/workflows/images.yml"
+  pull_request:
+    paths:
+      - "analytics/**"
+      - "backend/**"
+      - "frontend/**"
+      - "scripts/docker-smoke-test.sh"
+      - ".github/workflows/images.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and smoke-test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build analytics image
+        run: docker build --tag driftwatch-analytics:ci analytics
+
+      - name: Build backend image
+        run: docker build --tag driftwatch-backend:ci backend
+
+      - name: Build frontend image
+        run: docker build --tag driftwatch-frontend:ci frontend
+
+      - name: Image sizes
+        run: docker image ls 'driftwatch-*'
+
+      - name: Smoke test
+        run: scripts/docker-smoke-test.sh ci

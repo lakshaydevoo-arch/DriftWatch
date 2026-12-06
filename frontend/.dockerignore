@@ -1,0 +1,13 @@
+# Only the sources the build needs. node_modules is installed fresh from
+# the lock file; dist is rebuilt.
+*
+!package.json
+!package-lock.json
+!index.html
+!tsconfig.json
+!tsconfig.app.json
+!tsconfig.node.json
+!vite.config.ts
+!public/
+!src/
+!docker/

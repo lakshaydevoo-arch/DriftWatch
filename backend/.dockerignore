@@ -1,0 +1,6 @@
+# Only what the build needs: the Maven wrapper, the POM and src/.
+*
+!mvnw
+!.mvn/
+!pom.xml
+!src/

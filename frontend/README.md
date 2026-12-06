@@ -37,9 +37,34 @@ relative URLs (`/api/v1/models`), never a hard-coded host.
 | ------------------------ | ----------------------- | ------------------------------------ |
 | `DRIFTWATCH_BACKEND_URL` | `http://localhost:8080` | Where the dev server forwards `/api` |
 
-In the Docker Compose setup (Milestone 5) the same rule holds: a reverse proxy
-serves the built files and forwards `/api` to the backend on one origin. See
+The container image keeps the same rule: nginx serves the built files and
+forwards `/api/` to the backend, on one origin. See
 [ARCHITECTURE.md](../ARCHITECTURE.md#10-key-decisions), decision D9.
+
+### Container image
+
+```bash
+docker build -t driftwatch-frontend .
+docker run --rm -p 8081:8080 -e DRIFTWATCH_BACKEND_URL=http://backend-host:8080 driftwatch-frontend
+```
+
+The [`Dockerfile`](Dockerfile) builds the site with `npm ci` and
+`npm run build` on Node 24 and copies `dist/` into
+`nginx-unprivileged` (Alpine; both base images pinned by digest). nginx runs
+as uid 101 on port 8080, with
+[`docker/default.conf.template`](docker/default.conf.template):
+
+| Path          | Served                                                                                                                                                                                                                                                                   |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/api/...`    | Forwarded to `DRIFTWATCH_BACKEND_URL` (scheme, host and port, no path; default `http://backend:8080`). Uploads up to 101 MB are streamed, not buffered; 5 minute timeout. Only `/api/` is forwarded, so the backend's `/actuator` is not reachable through the dashboard |
+| `/assets/...` | Built files, with content hashes in their names: cached for a year                                                                                                                                                                                                       |
+| `/healthz`    | `ok`, for the image's health check                                                                                                                                                                                                                                       |
+| anything else | The file if it exists, else `index.html` (client-side routes such as `/models/{id}/runs` work when opened directly or reloaded); never cached                                                                                                                            |
+
+Every response carries a strict Content-Security-Policy (only the app's own
+scripts, styles and API), `X-Content-Type-Options`, `Referrer-Policy` and
+`X-Frame-Options`. nginx resolves the backend's host name when it starts, so
+the backend's name must resolve by then (in Compose, start it first).
 
 ## Pages
 
@@ -138,6 +163,7 @@ frontend/
 ├── index.html
 ├── package.json, package-lock.json
 ├── vite.config.ts        dev server, /api proxy, Vitest settings
+├── Dockerfile, .dockerignore, docker/default.conf.template  container image (nginx)
 ├── scripts/record-fixtures.py  records API fixtures from a running backend
 ├── eslint.config.js
 ├── tsconfig*.json        app code (src/) and tool config files
