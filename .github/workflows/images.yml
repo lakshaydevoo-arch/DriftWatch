@@ -1,11 +1,12 @@
-# Build the three container images and check that they work together.
+# Build the three container images and check the full stack with Compose.
 #
-# Runs when any service, its Dockerfile or the smoke test changes. Images are
-# built with the Docker Engine preinstalled on the runner (BuildKit), so no
-# third-party actions are needed; nothing is pushed to a registry.
-# scripts/docker-smoke-test.sh starts them with PostgreSQL and checks health,
-# non-root users, the backend's database and engine connections, and the
-# dashboard's routing. Actions are pinned to commit SHAs (tags can be moved).
+# Runs when any service, its Dockerfile, docker-compose.yml or the smoke test
+# changes. Images are built with the Docker Engine and Compose preinstalled
+# on the runner, so no third-party actions are needed; nothing is pushed to a
+# registry. scripts/docker-smoke-test.sh starts docker-compose.yml and checks
+# health, non-root users, published ports, the backend's database and engine
+# connections, the dashboard's routing, and that data survives a restart.
+# Actions are pinned to commit SHAs (tags can be moved).
 name: images
 
 on:
@@ -15,6 +16,7 @@ on:
       - "analytics/**"
       - "backend/**"
       - "frontend/**"
+      - "docker-compose.yml"
       - "scripts/docker-smoke-test.sh"
       - ".github/workflows/images.yml"
   pull_request:
@@ -22,6 +24,7 @@ on:
       - "analytics/**"
       - "backend/**"
       - "frontend/**"
+      - "docker-compose.yml"
       - "scripts/docker-smoke-test.sh"
       - ".github/workflows/images.yml"
   workflow_dispatch:
@@ -43,17 +46,18 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Build analytics image
-        run: docker build --tag driftwatch-analytics:ci analytics
-
-      - name: Build backend image
-        run: docker build --tag driftwatch-backend:ci backend
-
-      - name: Build frontend image
-        run: docker build --tag driftwatch-frontend:ci frontend
+      - name: Build images
+        # Compose reads the whole file, so the required password must be set
+        # even though building does not use it.
+        env:
+          POSTGRES_PASSWORD: unused-when-building
+          DRIFTWATCH_IMAGE_TAG: ci
+        run: docker compose build
 
       - name: Image sizes
         run: docker image ls 'driftwatch-*'
 
       - name: Smoke test
-        run: scripts/docker-smoke-test.sh ci
+        env:
+          DRIFTWATCH_IMAGE_TAG: ci
+        run: scripts/docker-smoke-test.sh --no-build

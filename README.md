@@ -42,9 +42,7 @@ reproducible statistical methods.
   drift over time per model and per feature. Uploads, and labels and
   performance results, are API-only for now.
 
-Each service has a container image (multi-stage, non-root, health-checked),
-built and smoke-tested together in CI. Coming next: a Docker Compose setup
-([roadmap](DEVELOPMENT_ROADMAP.md)).
+- Run the whole stack with **one Docker Compose command** (below).
 
 ## Architecture at a glance
 
@@ -57,27 +55,53 @@ built and smoke-tested together in CI. Coming next: a Docker Compose setup
 Details: [ARCHITECTURE.md](ARCHITECTURE.md). Statistical methods, assumptions
 and limitations: [ML_MONITORING_DESIGN.md](ML_MONITORING_DESIGN.md).
 
-## Getting started
+## Quick start
 
-Each module's README has setup, run and test instructions:
-[analytics/README.md](analytics/README.md) (engine) and
-[backend/README.md](backend/README.md) (API),
-[frontend/README.md](frontend/README.md) (dashboard). A one-command Docker Compose
-setup is planned (Milestone 5).
-
-### Container images
+Needs Docker with Compose v2. From the repository root:
 
 ```bash
-docker build -t driftwatch-analytics:dev analytics
-docker build -t driftwatch-backend:dev backend
-docker build -t driftwatch-frontend:dev frontend
-scripts/docker-smoke-test.sh dev
+cp .env.example .env
 ```
 
-The smoke test starts the three images with PostgreSQL on a private network
-and checks that they work together (health, non-root users, database and
-engine connections, the dashboard's routing), then removes everything it
-started. Each module's README describes its image and settings.
+Set `POSTGRES_PASSWORD` in `.env` to a long random value (for example the
+output of `openssl rand -hex 24`), then:
+
+```bash
+docker compose up --build --wait
+```
+
+Open <http://localhost:8080>. The API is under the same address
+(`http://localhost:8080/api/v1/...`); the backend README documents it. The
+first build takes a few minutes.
+
+| Command | Effect |
+|---------|--------|
+| `docker compose ps` | Services and their health |
+| `docker compose logs -f backend` | Follow one service's logs |
+| `docker compose down` | Stop the stack; data is kept |
+| `docker compose down --volumes` | Stop it and **delete** the database and uploaded files |
+
+What runs: PostgreSQL, the analytics engine, the backend and the dashboard,
+each in its own container. Only the dashboard publishes a port, on
+`127.0.0.1` by default; it forwards `/api/` to the backend, and nothing else
+is reachable from the host. The database and the uploaded datasets live in
+the named volumes `db-data` and `datasets`. Every setting is in
+[`.env.example`](.env.example).
+
+DriftWatch has no authentication yet
+([#16](https://github.com/lakshaydevoo-arch/DriftWatch/issues/16)): keep it on
+`127.0.0.1` or a trusted network.
+
+`scripts/docker-smoke-test.sh` starts a separate copy of the stack (its own
+project, volumes and password), checks that it works and that data survives
+a restart, and removes it; CI runs it on every change to the services.
+
+## Development
+
+Each module's README has setup, run and test instructions, and describes its
+container image: [analytics/README.md](analytics/README.md) (engine),
+[backend/README.md](backend/README.md) (API),
+[frontend/README.md](frontend/README.md) (dashboard).
 
 ## Prerequisites
 
@@ -85,7 +109,10 @@ started. Each module's README describes its image and settings.
 - Python 3.12+
 - Node.js 22.22+ or 24.15+ and npm
 - PostgreSQL 16 (or Docker)
-- Docker (for integration tests and the full-stack setup)
+- Docker with Compose v2 (for the quick start and the backend's integration
+  tests)
+
+The quick start needs only Docker.
 
 
 ## Documentation

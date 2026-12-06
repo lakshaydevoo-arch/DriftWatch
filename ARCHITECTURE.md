@@ -207,7 +207,8 @@ DriftWatch/
 ├── analytics/      Python FastAPI statistical engine (stateless)
 ├── backend/        Spring Boot API, persistence, orchestration
 ├── frontend/       React + TypeScript dashboard
-├── scripts/        docker-smoke-test.sh (the images working together)
+├── scripts/        docker-smoke-test.sh (the Compose stack, checked end to end)
+├── docker-compose.yml, .env.example   the full stack on one machine
 ├── .github/        CI workflows (analytics, backend, frontend, engine-contract, images)
 ├── ARCHITECTURE.md
 ├── ML_MONITORING_DESIGN.md
@@ -218,8 +219,11 @@ DriftWatch/
 └── README.md
 ```
 
-Each service directory has its own `Dockerfile` (Milestone 5.1).
-`docker-compose.yml` will be added at the root in Milestone 5.2.
+Each service directory has its own `Dockerfile` (Milestone 5.1);
+`docker-compose.yml` runs them with PostgreSQL (5.2). Only the dashboard's
+port is published: the dashboard container forwards `/api/` to the backend,
+and the backend, engine and database are reachable only on the stack's
+private network.
 
 ## 10. Key decisions
 
@@ -233,4 +237,4 @@ Each service directory has its own `Dockerfile` (Milestone 5.1).
 | D6 | Synchronous HTTP between services, no broker | One caller, one callee; a queue adds no value yet | Implemented: `AnalyticsClient` with timeouts and three error types; contract checked in CI |
 | D7 | Run results stored as the engine's full JSON response (`monitoring_run.result`), not one row per feature | Results are always read per run; the engine owns the result model, so no Java re-modelling or migration per new field; trends can still query `JSONB` | Implemented (2.7). Trade-off: cross-run per-feature queries need JSONB operators or a later derived table |
 | D8 | In-memory bounded executor for runs; unfinished runs failed at startup | No broker or job table needed for one instance; capacity is refused before anything is stored | Implemented (2.7). Limits: single instance only; a restart loses queued runs (they become `FAILED`, `interrupted`) |
-| D9 | The dashboard reaches the backend on the **same origin**: Vite's dev-server proxy forwards `/api` in development, a reverse proxy does the same in Compose | No CORS configuration to get wrong or widen; the app uses relative URLs, so one build works in every environment | Implemented for development (4.1); Compose in Milestone 5, where the proxy must also answer client-side routes (e.g. `/models/{id}`) with `index.html` (4.3) |
+| D9 | The dashboard reaches the backend on the **same origin**: Vite's dev-server proxy forwards `/api` in development, a reverse proxy does the same in Compose | No CORS configuration to get wrong or widen; the app uses relative URLs, so one build works in every environment | Implemented: development (4.1); the dashboard image's nginx forwards `/api/` and answers client-side routes with `index.html` (5.1), and Compose publishes only that container (5.2) |

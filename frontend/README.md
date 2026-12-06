@@ -64,7 +64,8 @@ as uid 101 on port 8080, with
 Every response carries a strict Content-Security-Policy (only the app's own
 scripts, styles and API), `X-Content-Type-Options`, `Referrer-Policy` and
 `X-Frame-Options`. nginx resolves the backend's host name when it starts, so
-the backend's name must resolve by then (in Compose, start it first).
+the backend's name must resolve by then; `docker-compose.yml` starts the
+dashboard only once the backend is healthy.
 
 ## Pages
 
@@ -87,7 +88,7 @@ dashboard only reads.
 
 Routes use the browser's history (`react-router`), so a server that serves the
 built app must answer unknown paths with `index.html`. Vite's dev server and
-`vite preview` already do; the Compose reverse proxy (Milestone 5) must too.
+`vite preview` already do, and so does the container image (below).
 
 ## API client
 

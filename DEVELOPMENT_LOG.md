@@ -7,6 +7,113 @@ following session's commit (or read with `git log`).
 
 ---
 
+## 2026-12-06 — Milestone 5.2: Docker Compose — closes #11
+
+**Feature implemented**
+
+- `docker-compose.yml` (project `driftwatch`): PostgreSQL 16.16 (pinned by
+  digest, the version the backend's tests use), the analytics engine, the
+  backend and the dashboard, built from the 5.1 Dockerfiles. Start-up order
+  follows health: the backend waits for a healthy database and engine, the
+  dashboard for a healthy backend.
+- Only the dashboard publishes a port: `127.0.0.1:8080` by default
+  (`DRIFTWATCH_BIND_ADDRESS`, `DRIFTWATCH_PORT`). The backend, engine and
+  database are reachable only on the stack's network.
+- Data in two named volumes, `db-data` and `datasets`; kept by
+  `docker compose down`, deleted by `down --volumes`.
+- Hardening: `no-new-privileges` on every container; the three DriftWatch
+  containers also drop all Linux capabilities (PostgreSQL's entrypoint
+  needs some to switch to its user); `restart: unless-stopped`.
+- `.env.example` documents every setting. `POSTGRES_PASSWORD` is required:
+  Compose refuses to start without it, with a message naming `.env`.
+- `scripts/docker-smoke-test.sh` now drives Compose instead of `docker run`:
+  a separate project with its own volumes and generated password, checking
+  health, non-root users, that only the dashboard publishes a port, the
+  backend's database and engine connections, the dashboard's routing and
+  headers, and that a model created before `down` is there after `up`.
+  `--no-build` uses images already built. The `images` workflow builds with
+  `docker compose build` and runs it.
+- README: a quick start (copy `.env.example`, set the password,
+  `docker compose up --build --wait`), the everyday commands, and what is
+  exposed.
+- Fix (separate commit `59ec757`, Refs #10): the dashboard image failed to
+  build in CI after 5.1 was pushed. Its Dockerfile copied `public/`, which
+  is empty here and therefore not in git; the local builds had the empty
+  directory, the clean CI checkout did not. It now copies the allow-listed
+  context in one step.
+
+**Why this design**
+
+- No secret defaults: a default database password would end up running in
+  someone's deployment. Refusing to start is safer than a known password.
+- Localhost binding by default, because the API has no authentication yet
+  (#16); exposing it is one explicit setting, documented with that warning.
+- The dashboard container is the only entry point (decision D9), so the
+  backend's `/actuator` and the engine are not reachable from the host.
+- Health-based `depends_on` rather than retry loops: the images already
+  have health checks, and nginx must be able to resolve the backend's name
+  when it starts.
+- The smoke test uses Compose so that CI checks the Compose file itself, not
+  a hand-written copy of its wiring.
+- Upload size limits stay fixed (100 MB) rather than configurable: the limit
+  is set in four places (engine, backend, multipart, nginx) and they must
+  agree; one `.env` setting could not change them all consistently.
+
+**Trade-offs and failure cases**
+
+- No resource limits are set; the engine holds whole batches in memory.
+  `DRIFTWATCH_RUNS_CONCURRENCY` (default 2) is the lever, documented in
+  `.env.example`.
+- Changing `POSTGRES_DB`/`POSTGRES_USER` after the first start needs a new
+  database volume (PostgreSQL only applies them on initialisation); noted
+  in `.env.example`.
+- Images are built locally; there is no registry yet (release, 5.4).
+
+**Files changed**
+
+- New: `docker-compose.yml`, `.env.example`
+- Changed: `scripts/docker-smoke-test.sh`, `.github/workflows/images.yml`,
+  `README.md`, `ARCHITECTURE.md`, `frontend/README.md`, `CHANGELOG.md`,
+  `DEVELOPMENT_ROADMAP.md`, this log
+- Fix commit: `frontend/Dockerfile`
+
+**Tests executed**
+
+- `docker compose config` with no password: refused with the `.env`
+  message; the same from a copied, unedited `.env.example`.
+- Full stack up with `--wait`: all four services healthy.
+- End to end through `127.0.0.1` and the dashboard: the fixture recorder
+  (writing outside the repository) ran its full flow; every status as
+  expected (11×200, 3×201, 202, 2×400, 4×404, 3×409, 2×422).
+- Restart: `down` then `up`: the model, its three runs, the reference and
+  the 7 stored dataset files were all still there.
+- The backend port was not reachable from the host; inside the containers,
+  `NoNewPrivs` was 1 and the backend's effective capabilities were empty.
+- Browser: reloading a deep link (`/models/{id}/runs`) served the page with
+  its charts; no console or CSP errors.
+- Smoke test: passed. Mutations, each failing it (then reverted): publishing
+  the backend's port; removing the database volume (persistence check, 404
+  after restart). Its first port check passed without checking anything (a
+  shell expansion broke it, and `compose port` prints `:0` for unpublished
+  ports); found by the mutation and replaced with `docker port`.
+- The CI steps (`docker compose build`, then the smoke test with
+  `--no-build`) run from a clean export of the tracked and new files only:
+  passed. The 5.1 images were rebuilt the same way after the fix and passed
+  too.
+
+**Commit hash**
+
+- Recorded in the next entry. 5.1 (previous entry) is `3d6b2ec`; its fix is
+  `59ec757`.
+
+**Remaining work**
+
+- 5.3 seeded demo script (#12), 5.4 release v0.1.0 (#13). Open: #14–#20
+  (limitations and later work; #16 authentication before any public
+  deployment).
+
+---
+
 ## 2026-12-06 — Milestone 5.1: container images — closes #10
 
 **Feature implemented**

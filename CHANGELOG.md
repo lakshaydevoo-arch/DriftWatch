@@ -132,8 +132,18 @@ first release.
   pins the runtime dependencies with hashes for the image.
 - `scripts/docker-smoke-test.sh` and an `images` CI workflow: the three images
   are built and checked working together with PostgreSQL.
+- `docker-compose.yml` and `.env.example`: the full stack (PostgreSQL, engine,
+  backend, dashboard) with one command. Only the dashboard is published, on
+  `127.0.0.1` by default; data in named volumes; the database password is
+  required and has no default; containers cannot gain privileges, and the
+  three DriftWatch containers drop all capabilities. README quick start.
+- `scripts/docker-smoke-test.sh` now starts the Compose stack (separate
+  project and volumes) and also checks published ports and that data
+  survives `down` and `up`.
 
 ### Fixed
 
+- The dashboard image failed to build from a clean checkout (it copied the
+  empty, untracked `public/` directory).
 - `backend`: a missing required query parameter is now an `invalid-parameter`
   problem like other parameter errors, instead of Spring's untyped default.

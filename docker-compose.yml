@@ -1,0 +1,82 @@
+# DriftWatch: the full stack on one machine.
+#
+#   cp .env.example .env      # then set POSTGRES_PASSWORD
+#   docker compose up --build --wait
+#
+# Open http://localhost:8080 (DRIFTWATCH_PORT). Only the dashboard is
+# published; it serves the app and forwards /api/ to the backend. The
+# backend, the analytics engine and PostgreSQL are reachable only on the
+# stack's private network. Settings: .env.example. Data lives in two named
+# volumes (database, uploaded datasets) and survives `docker compose down`;
+# `docker compose down --volumes` deletes it.
+
+name: driftwatch
+
+x-hardening: &hardening
+  restart: unless-stopped
+  # No process may gain privileges (e.g. through setuid binaries).
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  db:
+    <<: *hardening
+    # postgres:16.16-alpine, the version the backend's tests run against.
+    image: postgres:16.16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-driftwatch}
+      POSTGRES_USER: ${POSTGRES_USER:-driftwatch}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  analytics:
+    <<: *hardening
+    build: ./analytics
+    image: driftwatch-analytics:${DRIFTWATCH_IMAGE_TAG:-local}
+    cap_drop: [ALL]
+
+  backend:
+    <<: *hardening
+    build: ./backend
+    image: driftwatch-backend:${DRIFTWATCH_IMAGE_TAG:-local}
+    cap_drop: [ALL]
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-driftwatch}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-driftwatch}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)}
+      DRIFTWATCH_ANALYTICS_BASE_URL: http://analytics:8000
+      DRIFTWATCH_RUNS_CONCURRENCY: ${DRIFTWATCH_RUNS_CONCURRENCY:-2}
+      DRIFTWATCH_RUNS_QUEUE_CAPACITY: ${DRIFTWATCH_RUNS_QUEUE_CAPACITY:-20}
+    volumes:
+      - datasets:/var/lib/driftwatch/datasets
+    depends_on:
+      db:
+        condition: service_healthy
+      analytics:
+        condition: service_healthy
+
+  frontend:
+    <<: *hardening
+    build: ./frontend
+    image: driftwatch-frontend:${DRIFTWATCH_IMAGE_TAG:-local}
+    cap_drop: [ALL]
+    environment:
+      DRIFTWATCH_BACKEND_URL: http://backend:8080
+    ports:
+      # Localhost only by default; set DRIFTWATCH_BIND_ADDRESS=0.0.0.0 to
+      # expose it to the network (the API has no authentication yet, #16).
+      - "${DRIFTWATCH_BIND_ADDRESS:-127.0.0.1}:${DRIFTWATCH_PORT:-8080}:8080"
+    depends_on:
+      # nginx resolves the backend's name at start-up.
+      backend:
+        condition: service_healthy
+
+volumes:
+  db-data:
+  datasets:
