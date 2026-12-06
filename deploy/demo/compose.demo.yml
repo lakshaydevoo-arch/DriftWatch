@@ -1,0 +1,43 @@
+# The live, read-only demo: docker-compose.yml plus Caddy in front.
+#
+# From the repository root, on the server:
+#
+#   docker compose -f docker-compose.yml -f deploy/demo/compose.demo.yml up -d --build --wait
+#
+# Caddy publishes ports 80 and 443 and is the only way in from the internet;
+# it serves HTTPS for DRIFTWATCH_DEMO_DOMAIN and lets only reads through
+# (deploy/demo/Caddyfile). The dashboard's own port stays on 127.0.0.1.
+# Setup guide: deploy/demo/README.md.
+
+services:
+  caddy:
+    # caddy:2-alpine (2.11.9).
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    # Caddy runs as root in its image; with every capability dropped except
+    # binding ports below 1024, root inside the container can do no more
+    # than that.
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    environment:
+      DRIFTWATCH_DEMO_DOMAIN: ${DRIFTWATCH_DEMO_DOMAIN:?Set DRIFTWATCH_DEMO_DOMAIN in .env (see deploy/demo/README.md)}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      # Paths are relative to docker-compose.yml (the first file).
+      - ./deploy/demo/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates and their keys: keep them, or Let's Encrypt's rate
+      # limits apply on every restart.
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      frontend:
+        condition: service_healthy
+
+volumes:
+  caddy-data:
+  caddy-config:

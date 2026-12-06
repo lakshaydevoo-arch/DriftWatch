@@ -95,9 +95,12 @@ Depends on: Milestone 1 API contracts (1.8).
 
 - ✅ 5.1 Dockerfiles for each service (multi-stage, non-root) ([#10](https://github.com/lakshaydevoo-arch/DriftWatch/issues/10))
 - ✅ 5.2 `docker-compose.yml` for local full-stack run + `.env.example` ([#11](https://github.com/lakshaydevoo-arch/DriftWatch/issues/11))
-- ⏳ 5.3 Seeded demo script that registers a model and runs drift ([#12](https://github.com/lakshaydevoo-arch/DriftWatch/issues/12))
+- ✅ 5.3 Seeded demo script that registers a model and runs drift ([#12](https://github.com/lakshaydevoo-arch/DriftWatch/issues/12))
   monitoring end to end
 - ⏳ 5.4 Release v0.1.0 ([#13](https://github.com/lakshaydevoo-arch/DriftWatch/issues/13))
+- ✅ 5.5 Public read-only live demo: deploy kit and Oracle Cloud guide
+  ([#21](https://github.com/lakshaydevoo-arch/DriftWatch/issues/21)); the
+  deployment itself is done by the account owner
 
 ## Later / under consideration
 

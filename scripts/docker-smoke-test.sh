@@ -9,7 +9,9 @@
 #   - the backend is ready (database connected) and reaches the engine;
 #   - the dashboard serves the app, including client-side routes, forwards
 #     /api/ to the backend but not /actuator, and sends security headers;
-#   - data survives `docker compose down` and a fresh `up`.
+#   - data survives `docker compose down` and a fresh `up`;
+#   - the demo seeds its models through the API (computed results, a failed
+#     run, dataset drift), and running it again changes nothing.
 #
 # Usage: scripts/docker-smoke-test.sh [--no-build]
 #   --no-build  use images already built (e.g. by `docker compose build`)
@@ -106,5 +108,34 @@ compose down >/dev/null 2>&1
 up
 expect "data survives down and up" 200 \
   "$(curl -s -o /dev/null -w '%{http_code}' "$WEB/api/v1/models/$model_id")"
+
+# The demo (driftwatch_analytics.demo), run as the README says.
+compose exec -T analytics python -m driftwatch_analytics.demo >/dev/null ||
+  fail "the demo failed"
+api() { curl -s "$WEB/api/v1/$1"; }
+demo_check() {
+  python3 -c '
+import json, sys
+models = {m["name"]: m["id"] for m in json.load(sys.stdin)["items"]}
+missing = {"credit-risk", "delivery-time"} - models.keys()
+if missing:
+    sys.exit(f"missing demo models: {sorted(missing)}")
+print(models["credit-risk"])
+'
+}
+credit_id="$(api "models?page=0&size=100" | demo_check)" || fail "demo models not created"
+ok "the demo created its models"
+api "models/$credit_id/runs?page=0&size=50" | python3 -c '
+import json, sys
+runs = json.load(sys.stdin)["items"]
+statuses = sorted(run["status"] for run in runs)
+assert statuses == ["FAILED"] + ["SUCCEEDED"] * 11, statuses
+assert any(run["result"] and run["result"]["summary"]["dataset_drift"] for run in runs)
+' || fail "credit-risk runs are not what the demo submits"
+ok "credit-risk has 12 runs: 1 failed, dataset drift found"
+before="$(api "models?page=0&size=100" | python3 -c 'import json, sys; print(json.load(sys.stdin)["totalItems"])')"
+compose exec -T analytics python -m driftwatch_analytics.demo >/dev/null || fail "the demo failed on its second run"
+after="$(api "models?page=0&size=100" | python3 -c 'import json, sys; print(json.load(sys.stdin)["totalItems"])')"
+expect "running the demo again changes nothing ($before models)" "$before" "$after"
 
 echo "All smoke checks passed."

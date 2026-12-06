@@ -70,9 +70,35 @@ output of `openssl rand -hex 24`), then:
 docker compose up --build --wait
 ```
 
+Then load the demo data, two models with twelve and eight weeks of
+production batches that drift in known ways, and their labels:
+
+```bash
+docker compose exec analytics python -m driftwatch_analytics.demo
+```
+
 Open <http://localhost:8080>. The API is under the same address
 (`http://localhost:8080/api/v1/...`); the backend README documents it. The
-first build takes a few minutes.
+first build takes a few minutes; the demo about fifteen seconds.
+
+What the demo shows (every number is computed from the data, nothing is
+hardcoded; the [analytics README](analytics/README.md#demo-data-driftwatch_analyticsdemo)
+lists what each week contains):
+
+- `credit-risk`: four stable weeks, then younger applicants with lower credit
+  scores, drifting gradually; week 7's export lost the prediction column, so
+  the run fails and shows as a gap; from week 9 more self-employed
+  applicants, who now default more often than the model predicts, and
+  accuracy degrades; week 11 has missing incomes; the last two weeks have no
+  labels yet.
+- `delivery-time` (regression): four stable weeks, then a new airport zone
+  (a category the reference never saw) and slower deliveries, so prediction
+  drift and a rising error.
+
+Week 1 of `credit-risk` is flagged for degraded recall although nothing
+changed: it is sampling noise, because degradation uses a fixed relative
+tolerance without confidence intervals
+([#19](https://github.com/lakshaydevoo-arch/DriftWatch/issues/19)).
 
 | Command | Effect |
 |---------|--------|
@@ -93,8 +119,16 @@ DriftWatch has no authentication yet
 `127.0.0.1` or a trusted network.
 
 `scripts/docker-smoke-test.sh` starts a separate copy of the stack (its own
-project, volumes and password), checks that it works and that data survives
-a restart, and removes it; CI runs it on every change to the services.
+project, volumes and password), checks that it works, that data survives a
+restart and that the demo loads, and removes it; CI runs it on every change
+to the services.
+
+### Public demo
+
+[`deploy/demo/`](deploy/demo/README.md) runs the stack on a server as a
+public, read-only demo over HTTPS (Caddy in front, letting only reads
+through), with a step-by-step guide for an Oracle Cloud Always Free
+instance.
 
 ## Development
 

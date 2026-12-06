@@ -287,6 +287,46 @@ too little data). Features with fewer than `min_valid_count` (30) valid
 values get `insufficient_data`; above that, the noise floor keeps small
 batches from raising false alarms.
 
+## Demo data (`driftwatch_analytics.demo`)
+
+Loads two demo models into a running stack through the backend's API:
+
+```bash
+docker compose exec analytics python -m driftwatch_analytics.demo   # inside Compose
+python -m driftwatch_analytics.demo --url http://localhost:8080      # from a dev setup
+```
+
+The data comes from the synthetic generator with fixed seeds, so every run
+produces the same files; the backend and engine compute all results. A
+model that already exists is skipped, so running it twice changes nothing.
+`demo/scenarios.py` builds the data (and is unit-tested for the drift it
+contains); `demo/client.py` is a standard-library API client.
+
+**`credit-risk`** (binary classification; predicts `default_probability`
+of `defaulted`, from age, income, credit score, region, employment;
+reference 5,000 rows, weekly batches of 2,000):
+
+| Week | What changes |
+|------|--------------|
+| 1–4 | Nothing: the reference population |
+| 5–12 | Applicants 1.5 years younger and credit scores 6 points lower each week |
+| 7 | The export lost the prediction column: the run fails |
+| 9–12 | Employment mix shifts to self-employed (35%) and unemployed (15%); the self-employed now default more often, which the model never learned (concept drift) |
+| 11 | 8% of incomes missing |
+| 11–12 | No labels yet |
+
+**`delivery-time`** (regression; predicts `predicted_minutes` of
+`delivery_minutes`, from distance, items, order hour, zone; reference 4,000
+rows, weekly batches of 1,500):
+
+| Week | What changes |
+|------|--------------|
+| 1–4 | Nothing |
+| 5–8 | A new `airport` zone (25% of orders, trips 2.5× longer; a category the reference never saw) and 35% slower traffic the model does not know about |
+
+Labels are uploaded for every successful labelled week, so performance and
+degradation are computed too.
+
 ## Scripts
 
 ```bash

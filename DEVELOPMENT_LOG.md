@@ -7,6 +7,113 @@ following session's commit (or read with `git log`).
 
 ---
 
+## 2026-12-06 — Milestone 5.3 and 5.5: demo data and a public read-only demo — closes #12, #21
+
+**Feature implemented**
+
+- 5.3: `driftwatch_analytics.demo`, run as
+  `docker compose exec analytics python -m driftwatch_analytics.demo`. It
+  creates two models through the backend's public API, registers their
+  references, submits weekly batches, waits for each run and uploads labels:
+  - `credit-risk` (binary classification, 12 weeks): stable, then gradual
+    covariate drift (age, credit score), a run that fails (prediction column
+    missing), concept drift (self-employed applicants default more often
+    than the model learned), missing incomes, and two weeks without labels;
+  - `delivery-time` (regression, 8 weeks): stable, then an unseen `airport`
+    zone with long trips and slower traffic.
+  Data comes from the seeded synthetic generator, so every run of the demo
+  produces the same files; every displayed number is computed by the
+  backend and engine. Models that already exist are skipped.
+- 5.5: `deploy/demo/`: Caddy (pinned by digest) in front of the Compose
+  stack for a public demo. Automatic HTTPS for `DRIFTWATCH_DEMO_DOMAIN`;
+  only `GET` and `HEAD` pass, everything else gets a `403`
+  `read-only-demo` problem; HSTS; admin API off; all capabilities dropped
+  except binding ports below 1024. `deploy/demo/README.md` is a step-by-step
+  guide for an Oracle Cloud Always Free Ampere instance (server, firewalls,
+  address, Docker, copying the code with `git archive`, start, seed, check,
+  day-to-day commands).
+- Smoke test: also runs the demo and checks its models, the 12 credit-risk
+  runs (one failed, dataset drift found), and that a second run adds
+  nothing. CI also checks that the demo override combines with
+  `docker-compose.yml` and that Caddy accepts its configuration.
+
+**Why this design**
+
+- The demo is a module of the analytics package, not a host script: it
+  reuses the synthetic generator (as #12 asks), and it runs inside the
+  engine container that is already there, so the demo needs nothing
+  installed on the host. It talks to the backend through the public API
+  only, like any client, with a standard-library HTTP client (no new
+  dependency in the engine image).
+- The scenarios contain the failure cases a real deployment meets (a
+  broken export, missing values, unseen categories, late labels, concept
+  drift), so the demo shows how each is reported, not only the happy path.
+- Read-only at the gateway instead of a read-only mode in the backend: no
+  application code changes, nothing to forget to switch on, and the demo is
+  seeded from inside the network, which the gateway does not affect. Real
+  authentication remains #16.
+- Caddy rather than certbot plus nginx: certificates are obtained and
+  renewed by the proxy itself, with one small configuration file.
+- Oracle's Always Free instances are ARM64. The images were already built
+  and tested on ARM64 (this Mac), and every pinned base image, Caddy's
+  included, has an arm64 variant (checked).
+
+**Trade-offs and failure cases**
+
+- Week 1 of `credit-risk` is flagged for degraded recall (0.361 → 0.339)
+  although nothing changed: sampling noise against a fixed 5% relative
+  tolerance with no confidence intervals (#19). Left visible and explained
+  in the README, not hidden by choosing another seed.
+- Demo runs are all submitted within seconds, so the run history's date
+  axis shows nearly the same time for every run.
+- The gateway does no rate limiting; reads are cheap and the data is small.
+- Oracle may reclaim Always Free instances that stay idle for 7 days; the
+  guide says so and how to avoid it.
+- The deployment itself needs the owner's Oracle account and was not done
+  here; the kit was tested locally (below).
+
+**Files changed**
+
+- New: `analytics/src/driftwatch_analytics/demo/` (`__init__.py`,
+  `__main__.py`, `client.py`, `scenarios.py`), `analytics/tests/demo/`
+  (`test_scenarios.py`, `test_main.py`), `deploy/demo/` (`Caddyfile`,
+  `compose.demo.yml`, `README.md`)
+- Changed: `scripts/docker-smoke-test.sh`, `.github/workflows/images.yml`,
+  `.env.example`, `README.md`, `analytics/README.md`, `ARCHITECTURE.md`,
+  `CHANGELOG.md`, `DEVELOPMENT_ROADMAP.md`, this log
+
+**Tests executed**
+
+- Analytics: `ruff format --check`, `ruff check`, `mypy` (strict): clean;
+  `pytest`: 446 passed (17 new: the scenarios' determinism, columns, labels,
+  unique ids, and the drift each week contains; the runner's requests, the
+  skip of an existing model, and stopping at a refused upload).
+- Mutation checks (reverted, each failed a test): uploading labels for
+  failed runs; not skipping an existing model.
+- The demo against a fresh Compose stack: both models seeded in about 12
+  seconds; drift found where it was put in (credit-risk from week 8,
+  dataset drift from week 10; delivery-time from week 5), week 7 failed,
+  degradation flagged from week 9 (credit-risk accuracy) and week 5
+  (delivery-time).
+- Smoke test with the demo checks: passed.
+- Deploy kit locally with `DRIFTWATCH_DEMO_DOMAIN=localhost` (Caddy's local
+  certificate authority): the app, a deep link and the API over HTTPS (HTTP/2);
+  `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS` all `403` with the problem
+  body, and no model added; HTTP redirected to HTTPS; HSTS and the
+  dashboard's CSP present; only Caddy publishes public ports. `caddy
+  validate` and the CI configuration check pass.
+
+**Commit hash**
+
+- Recorded in the next entry. 5.2 (previous entry) is `fdd95ab`.
+
+**Remaining work**
+
+- Deploying the demo on Oracle Cloud (the owner, with the guide; I can help
+  over SSH once the server exists). 5.4 release v0.1.0 (#13). Open: #14–#20.
+
+---
+
 ## 2026-12-06 — Milestone 5.2: Docker Compose — closes #11
 
 **Feature implemented**

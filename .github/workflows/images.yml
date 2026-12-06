@@ -17,6 +17,7 @@ on:
       - "backend/**"
       - "frontend/**"
       - "docker-compose.yml"
+      - "deploy/**"
       - "scripts/docker-smoke-test.sh"
       - ".github/workflows/images.yml"
   pull_request:
@@ -25,6 +26,7 @@ on:
       - "backend/**"
       - "frontend/**"
       - "docker-compose.yml"
+      - "deploy/**"
       - "scripts/docker-smoke-test.sh"
       - ".github/workflows/images.yml"
   workflow_dispatch:
@@ -61,3 +63,17 @@ jobs:
         env:
           DRIFTWATCH_IMAGE_TAG: ci
         run: scripts/docker-smoke-test.sh --no-build
+
+      - name: Live demo configuration
+        # The Compose override must combine with docker-compose.yml, and
+        # Caddy must accept its configuration (deploy/demo).
+        env:
+          POSTGRES_PASSWORD: unused-when-checking
+          DRIFTWATCH_DEMO_DOMAIN: demo.example.com
+        run: |
+          docker compose -f docker-compose.yml -f deploy/demo/compose.demo.yml config --quiet
+          caddy_image="$(docker compose -f docker-compose.yml -f deploy/demo/compose.demo.yml config --format json \
+            | python3 -c 'import json, sys; print(json.load(sys.stdin)["services"]["caddy"]["image"])')"
+          docker run --rm -e DRIFTWATCH_DEMO_DOMAIN \
+            -v "$PWD/deploy/demo/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            "$caddy_image" caddy validate --config /etc/caddy/Caddyfile

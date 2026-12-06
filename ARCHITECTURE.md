@@ -209,6 +209,7 @@ DriftWatch/
 ├── frontend/       React + TypeScript dashboard
 ├── scripts/        docker-smoke-test.sh (the Compose stack, checked end to end)
 ├── docker-compose.yml, .env.example   the full stack on one machine
+├── deploy/demo/    public read-only demo: Caddy (HTTPS, reads only) + guide
 ├── .github/        CI workflows (analytics, backend, frontend, engine-contract, images)
 ├── ARCHITECTURE.md
 ├── ML_MONITORING_DESIGN.md

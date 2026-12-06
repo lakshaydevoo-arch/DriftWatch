@@ -1,0 +1,37 @@
+# The public entry point of the live demo: HTTPS, and read-only.
+#
+# Caddy obtains and renews a certificate for DRIFTWATCH_DEMO_DOMAIN by itself
+# (Let's Encrypt; ports 80 and 443 must be reachable). Every request is
+# passed to the dashboard container, which serves the app and forwards /api/
+# to the backend, except requests that would change anything: only GET and
+# HEAD get through. The demo data is loaded from inside the stack's network
+# (`docker compose exec analytics python -m driftwatch_analytics.demo`), not
+# through here.
+{
+	# Do not serve Caddy's admin API on the network.
+	admin off
+}
+
+{$DRIFTWATCH_DEMO_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	@write not method GET HEAD
+	handle @write {
+		header Content-Type application/problem+json
+		respond `{"type":"urn:driftwatch:problem:read-only-demo","title":"This is a read-only demo","status":403,"detail":"The live demo does not accept changes. Run DriftWatch yourself to upload data."}` 403
+	}
+
+	handle {
+		reverse_proxy frontend:8080
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

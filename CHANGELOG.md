@@ -140,6 +140,16 @@ first release.
 - `scripts/docker-smoke-test.sh` now starts the Compose stack (separate
   project and volumes) and also checks published ports and that data
   survives `down` and `up`.
+- `analytics`: `python -m driftwatch_analytics.demo` loads two demo models
+  (`credit-risk`, `delivery-time`) with weekly batches that drift in known
+  ways, a failed run, missing values, an unseen category, concept drift and
+  labels, through the backend's API, from the seeded synthetic generator.
+  Run it with `docker compose exec analytics ...`; it skips models that
+  already exist.
+- `deploy/demo/`: a public, read-only demo deployment: Caddy in front of the
+  Compose stack with automatic HTTPS, letting only `GET` and `HEAD` through
+  (`403 read-only-demo` otherwise), and a guide for an Oracle Cloud Always
+  Free instance. CI checks its configuration.
 
 ### Fixed
 
