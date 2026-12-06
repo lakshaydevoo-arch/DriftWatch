@@ -21,9 +21,10 @@ WORKDIR /src
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm \
     npm ci --no-audit --no-fund
-COPY index.html tsconfig.json tsconfig.app.json tsconfig.node.json vite.config.ts ./
-COPY public ./public
-COPY src ./src
+# The rest of the sources, as allow-listed by .dockerignore. One COPY of the
+# whole context, not one per directory: public/ is optional (empty, so not
+# in git), and a COPY of a missing directory fails the build.
+COPY . .
 RUN npm run build
 
 FROM ${NGINX_IMAGE}
