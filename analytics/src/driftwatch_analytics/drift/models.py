@@ -1,8 +1,8 @@
 """Drift configuration and result models."""
 
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class _Frozen(BaseModel):
@@ -55,8 +55,24 @@ class NumericDriftResult(_Frozen):
     reference_sample_size: int = Field(ge=1, description="Reference values used by KS")
     current_count: int = Field(ge=1)
     n_bins: int = Field(ge=2)
+    # The reference profile's interior quantile edges (n_bins - 1 of them):
+    # bin 0 is (-inf, e_0], bin i is (e_(i-1), e_i], the last is (e_last, inf).
+    # Returned so a chart can label the bins PSI compared; at most 99 values
+    # (ProfileConfig.n_bins <= 100).
+    bin_edges: tuple[float, ...]
     reference_proportions: tuple[float, ...]
     current_proportions: tuple[float, ...]
+
+    @model_validator(mode="after")
+    def _check_bins(self) -> Self:
+        if len(self.bin_edges) != self.n_bins - 1:
+            raise ValueError("bin_edges must have n_bins - 1 entries")
+        if (
+            len(self.reference_proportions) != self.n_bins
+            or len(self.current_proportions) != self.n_bins
+        ):
+            raise ValueError("proportions must have n_bins entries")
+        return self
 
 
 class CategoricalDriftConfig(_Frozen):

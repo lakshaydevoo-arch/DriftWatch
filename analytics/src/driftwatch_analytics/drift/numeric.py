@@ -98,6 +98,7 @@ def numeric_drift(
         reference_sample_size=sample.size,
         current_count=int(values.size),
         n_bins=edges.size + 1,
+        bin_edges=tuple(float(e) for e in edges),
         reference_proportions=tuple(float(p) for p in reference_proportions),
         current_proportions=tuple(float(p) for p in current_proportions),
     )

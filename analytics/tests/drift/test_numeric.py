@@ -194,10 +194,29 @@ def test_result_contents(reference: NumericProfile) -> None:
     assert result.reference_sample_size == N
     assert result.current_count == 300
     assert result.n_bins == len(reference.bin_counts)
+    assert result.bin_edges == reference.bin_edges
+    assert len(result.reference_proportions) == len(result.current_proportions) == result.n_bins
     assert sum(result.reference_proportions) == pytest.approx(1.0)
     assert sum(result.current_proportions) == pytest.approx(1.0)
     assert result.threshold == 0.2
     assert NumericDriftResult.model_validate_json(result.model_dump_json()) == result
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"bin_edges": (1.0,)}, "bin_edges must have n_bins - 1 entries"),
+        ({"current_proportions": (1.0,)}, "proportions must have n_bins entries"),
+    ],
+)
+def test_result_rejects_inconsistent_bins(
+    reference: NumericProfile, change: dict[str, object], message: str
+) -> None:
+    result = numeric_drift(reference, _normal(300, 8)["x"].to_numpy())
+    data = result.model_dump() | change
+
+    with pytest.raises(ValidationError, match=message):
+        NumericDriftResult.model_validate(data)
 
 
 def test_ks_uses_the_capped_reference_sample() -> None:
